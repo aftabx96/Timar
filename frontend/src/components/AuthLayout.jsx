@@ -1,48 +1,48 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Logo } from './ui'
-import { FIELD_DAY, FIELD_PLACE, PHOTOS, dscName, src, srcSet } from '../lib/fieldPhotos'
+import { FIELD_DAY, FIELD_PLACE, PHOTOS, src, srcSet } from '../lib/fieldPhotos'
 
 // Mangrove facts for the auth screens, each paired with a field photo that shows it.
 // Facts follow Saltwater Marina's own material (saltwater-marina.com) and the Timar SRS.
 const FACTS = [
   {
-    title: 'Four kinds grow here.',
+    title: 'Four kinds grow here',
     text: 'Pakistan has four native mangrove species. The grey mangrove, which fishermen call timar, makes up most of the Indus Delta.',
     photo: PHOTOS.bank,
   },
   {
-    title: 'They sweat salt.',
+    title: 'They sweat salt',
     text: 'The grey mangrove pushes extra salt out through glands on its leaves. On a dry day you can see tiny salt crystals on the surface.',
     photo: PHOTOS.creek,
   },
   {
-    title: 'Seeds sprout on the tree.',
+    title: 'Seeds sprout on the tree',
     text: 'Mangrove propagules start growing while still on the parent tree, then drop, float and root in the mud. Saltwater Marina collects them for its nursery.',
     photo: PHOTOS.propagules,
   },
   {
-    title: 'Roots that breathe.',
+    title: 'Roots that breathe',
     text: 'In waterlogged mud there is little air, so the grey mangrove sends up pencil roots that poke out of the mud to breathe.',
     photo: PHOTOS.seedlingStump,
   },
   {
-    title: 'A nursery for the catch.',
+    title: 'A nursery for the catch',
     text: 'Young fish, shrimp and crabs shelter between the roots. That is why mangroves keep fishing villages like Rehri Goth going.',
     photo: PHOTOS.crab,
   },
   {
-    title: 'They hold the coast together.',
+    title: 'They hold the coast together',
     text: 'The tangle of roots slows waves and holds the mud in place, softening storm surges before they reach the shore.',
     photo: PHOTOS.creekBoatTall,
   },
   {
-    title: 'Carbon stays in the mud.',
+    title: 'Carbon stays in the mud',
     text: 'Mangroves lock carbon away in their waterlogged soil, where it can stay for a very long time if the trees are left standing.',
     photo: PHOTOS.rows,
   },
   {
-    title: 'Easy to lose.',
+    title: 'Easy to lose',
     text: 'Cutting for firewood, camels browsing young trees and the wash from passing boats all thin the forest. Every plot Timar records is a check on that.',
     photo: PHOTOS.camels,
   },
@@ -84,7 +84,7 @@ function MangroveFacts() {
           />
         </AnimatePresence>
         <figcaption className="absolute bottom-3 left-3 z-10 rounded-full bg-ink px-3 py-1.5 font-mono text-[0.68rem] text-paper/85">
-          {dscName(fact.photo)} / {FIELD_PLACE}, {FIELD_DAY}
+          {FIELD_PLACE}, {FIELD_DAY}
         </figcaption>
       </figure>
 

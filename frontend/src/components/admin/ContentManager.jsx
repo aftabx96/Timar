@@ -114,7 +114,7 @@ export default function ContentManager() {
       </AnimatePresence>
       {error ? <p className="mt-5 rounded-xl bg-rust-pale px-4 py-3 text-sm text-rust">{error}</p> : null}
 
-      <section className="mt-6 overflow-hidden rounded-[22px] border border-line bg-white/60">
+      <section className="mt-6 overflow-hidden border-t border-line">
         {!list ? (
           <div className="flex items-center gap-3 p-6 text-sm text-muted">
             <Spinner /> Loading

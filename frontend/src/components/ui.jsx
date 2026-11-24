@@ -23,7 +23,7 @@ export function Logo({ to = '/', light = false }) {
       <span className="transition-transform duration-500 ease-[var(--ease-tide)] group-hover:-rotate-6">
         <LogoMark />
       </span>
-      <span className={`font-display text-[1.6rem] leading-none tracking-tight ${light ? 'text-paper' : 'text-ink'}`}>Timar</span>
+      <span className={`font-display text-[1.45rem] leading-none tracking-tight ${light ? 'text-paper' : 'text-ink'}`}>Timar</span>
     </Link>
   )
 }
@@ -36,18 +36,22 @@ const variants = {
   leaf: 'bg-leaf text-paper',
   outline: 'bg-transparent text-ink ring-1 ring-inset ring-ink/80',
   light: 'bg-paper text-ink',
+  // for dark bands such as the home hero
+  outlineLight: 'bg-transparent text-paper ring-1 ring-inset ring-paper/60',
 }
 const wipe = {
   primary: 'bg-leaf',
   leaf: 'bg-ink',
   outline: 'bg-ink',
   light: 'bg-leaf-pale',
+  outlineLight: 'bg-paper',
 }
 const wipeText = {
   primary: '',
   leaf: '',
   outline: 'group-hover/btn:text-paper',
   light: '',
+  outlineLight: 'group-hover/btn:text-ink',
 }
 
 export const Button = forwardRef(function Button(
@@ -269,36 +273,30 @@ export function MaskLines({ lines, className = '', delay = 0, as = 'h1' }) {
 
 /* ---------- animated tide line ---------- */
 
-export function TideLine({ className = '', color = 'var(--color-tide)', opacity = 0.5, speed = 14 }) {
+export function TideLine({ className = '', color = 'var(--color-tide)', opacity = 0.5 }) {
   const wave = 'M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 T 250 10 T 300 10 T 350 10 T 400 10'
   return (
     <div className={`overflow-hidden ${className}`} aria-hidden="true">
-      <motion.svg
-        viewBox="0 0 200 20"
-        preserveAspectRatio="none"
-        className="h-full w-[200%]"
-        animate={{ x: ['0%', '-50%'] }}
-        transition={{ duration: speed, ease: 'linear', repeat: Infinity }}
-      >
+      <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="h-full w-full">
         <path d={wave} stroke={color} strokeOpacity={opacity} strokeWidth="1.2" fill="none" vectorEffect="non-scaling-stroke" />
-      </motion.svg>
+      </svg>
     </div>
   )
 }
 
-/* ---------- status pill ---------- */
+/* ---------- quiet status marker ---------- */
 
 const tones = {
-  leaf: 'bg-leaf-pale text-leaf',
-  tide: 'bg-tide-pale text-tide',
-  rust: 'bg-rust-pale text-rust',
-  ink: 'bg-ink text-paper',
-  muted: 'bg-paper-2 text-muted',
+  leaf: 'text-leaf',
+  tide: 'text-tide',
+  rust: 'text-rust',
+  ink: 'text-ink',
+  muted: 'text-muted',
 }
 export function Pill({ tone = 'muted', children, dot = true }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${tones[tone]}`}>
-      {dot ? <span className="h-1.5 w-1.5 rounded-full bg-current" /> : null}
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${tones[tone]}`}>
+      {dot ? <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" /> : null}
       {children}
     </span>
   )

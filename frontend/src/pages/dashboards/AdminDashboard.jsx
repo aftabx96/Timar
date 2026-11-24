@@ -230,7 +230,7 @@ function VolunteerRequests({ requests, onDecided, limit, onSeeAll, className = '
                 layout
                 exit={{ scale: 0.95, opacity: 0, height: 0, marginTop: 0 }}
                 transition={{ duration: 0.3 }}
-                className={`overflow-hidden rounded-2xl border p-4 transition-colors ${verdict === 'approve' ? 'border-leaf bg-leaf-pale' : verdict === 'decline' ? 'border-line bg-paper-2' : 'border-line'}`}
+                className={`overflow-hidden rounded-2xl border p-4 transition-colors ${verdict === 'approve' ? 'border-leaf bg-leaf-pale' : verdict === 'decline' ? 'border-line bg-paper-2' : 'border-transparent bg-paper-2/70'}`}
               >
                 <div className="flex items-start gap-3">
                   <Avatar name={a.name} />

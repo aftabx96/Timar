@@ -1,26 +1,21 @@
 @import "tailwindcss";
 
-/*
-  Timar design tokens.
-  Forest palette: mangrove canopy greens on a pale lichen paper, with estuary teal for water.
-  Silt and rust are the only warm tones, kept for mud flats and cutting alerts.
-*/
 @theme {
-  --font-display: "Young Serif", Georgia, serif;
-  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Tinos", "Times New Roman", serif;
+  --font-sans: "Anek Latin", system-ui, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, monospace;
 
   --color-paper: #f2f2ea;
-  --color-paper-2: #e6e9dc;
-  --color-paper-3: #d8ddca;
+  --color-paper-2: #e8eadf;
+  --color-paper-3: #d9decf;
   --color-ink: #13291d;
-  --color-ink-2: #234232;
-  --color-ink-3: #4b6b57;
-  --color-muted: #5a6a5f;
-  --color-line: #cbd2bd;
+  --color-ink-2: #294637;
+  --color-ink-3: #55705f;
+  --color-muted: #657268;
+  --color-line: #c7d0c1;
   --color-leaf: #3f7a34;
-  --color-leaf-2: #74a554;
-  --color-leaf-pale: #dce9cd;
+  --color-leaf-2: #79a85d;
+  --color-leaf-pale: #dce9cf;
   --color-tide: #2d6b6b;
   --color-tide-pale: #d2e4df;
   --color-silt: #a3865a;
@@ -32,13 +27,16 @@
 
 @layer base {
   html {
+    background: var(--color-paper);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   body {
+    margin: 0;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 16px;
   }
   ::selection {
     background: var(--color-leaf-pale);
@@ -48,56 +46,102 @@
     outline: 2px solid var(--color-tide);
     outline-offset: 3px;
   }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 @layer components {
   .container-x {
     width: 100%;
-    max-width: 1200px;
+    max-width: 1240px;
     margin-inline: auto;
     padding-inline: 1.25rem;
   }
   @media (min-width: 768px) {
     .container-x {
-      padding-inline: 2rem;
+      padding-inline: 2.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
+    .container-x {
+      padding-inline: 3.5rem;
     }
   }
 
-  /* Small uppercase label used for section numbers and table heads */
   .eyebrow {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.68rem;
+    line-height: 1.3;
     color: var(--color-muted);
   }
 
-  /* Ruled paper look used on survey style panels */
   .ruled {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent 31px,
-      color-mix(in srgb, var(--color-line) 70%, transparent) 31px,
-      color-mix(in srgb, var(--color-line) 70%, transparent) 32px
-    );
+    border-top: 1px solid var(--color-line);
   }
 
-  /* Underline that grows from the left on hover */
   .link-grow {
     background-image: linear-gradient(currentColor, currentColor);
-    background-size: 0% 1.5px;
+    background-size: 0% 1px;
     background-position: 0 100%;
     background-repeat: no-repeat;
     transition: background-size 0.35s var(--ease-tide);
   }
   .link-grow:hover {
-    background-size: 100% 1.5px;
+    background-size: 100% 1px;
+  }
+
+  /* A word that shows a field photo through its letters (home hero). Solid ink where the browser cannot clip. */
+  .photo-word {
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .photo-word {
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .field-tag {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    line-height: 1.35;
+    color: var(--color-muted);
+  }
+
+  .dashboard-app .dashboard-panel {
+    border-top: 1px solid var(--color-line);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* stat figures: one strip, a thin divider between neighbours in a row of up to four */
+  .dashboard-app .dashboard-stat {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0.5rem 0;
+  }
+
+  @media (min-width: 1280px) {
+    .dashboard-app .dashboard-stat {
+      border-left: 1px solid var(--color-line);
+      padding: 0.5rem 1.25rem;
+    }
+    .dashboard-app .dashboard-stat:first-child,
+    .dashboard-app .dashboard-stat:nth-child(4n + 1) {
+      border-left: 0;
+      padding-left: 0;
+    }
   }
 }
 
-/* ---------- satellite map (SitesMap.jsx) ---------- */
-
+/* ---------- satellite map ---------- */
 .sites-map {
   background: var(--color-ink);
   font-family: var(--font-sans);
@@ -143,7 +187,6 @@
   background: var(--color-leaf-2);
 }
 .site-pin--active .site-pin__dot::after {
-  /* a ring that widens like a ripple on water, for the site being planted now */
   content: '';
   position: absolute;
   inset: -3px;
@@ -165,26 +208,15 @@
   transform: translateX(2px);
 }
 @keyframes site-ripple {
-  from {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(2.6);
-    opacity: 0;
-  }
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.6); opacity: 0; }
 }
-
 .site-detail {
   animation: detail-wipe 0.5s var(--ease-tide);
 }
 @keyframes detail-wipe {
-  from {
-    clip-path: inset(0 0 100% 0 round 16px);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 16px);
-  }
+  from { clip-path: inset(0 0 100% 0 round 16px); }
+  to { clip-path: inset(0 0 0 0 round 16px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

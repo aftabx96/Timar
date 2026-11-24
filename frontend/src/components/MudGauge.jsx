@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button } from './ui'
-import { PHOTOS, dscName, src, srcSet } from '../lib/fieldPhotos'
+import { FIELD_DAY, PHOTOS, src, srcSet } from '../lib/fieldPhotos'
 import { SALTWATER_MARINA, STANDARD_DRIVE } from '../lib/sites'
 
 /*
@@ -130,7 +130,7 @@ export default function MudGauge() {
             />
           </AnimatePresence>
           <p className="absolute bottom-3 left-3 z-10 rounded-full bg-ink px-3 py-1.5 font-mono text-[0.68rem] text-paper/85">
-            {dscName(way.photo)}, {way.photo.time}
+            {FIELD_DAY}, {way.photo.time}
           </p>
         </div>
 

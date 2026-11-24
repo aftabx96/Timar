@@ -42,7 +42,7 @@ function Intro() {
   return (
     <section className="container-x">
       <div className="grid gap-8 md:grid-cols-[1.3fr_1fr] md:items-end">
-        <MaskLines lines={['About Timar.']} as="h1" className="font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[1] tracking-[-0.02em]" />
+        <MaskLines lines={['About Timar']} as="h1" className="font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[1] tracking-[-0.02em]" />
         <p className="max-w-md text-lg leading-relaxed text-ink-2">
           A record for every mangrove planted on the Karachi coast, built with the people who plant them.
         </p>
@@ -108,7 +108,7 @@ function Partnership() {
       <div className="container-x">
         <div className="grid items-center gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
           <div>
-            <h2 className={h2}>Saltwater Marina and Timar.</h2>
+            <h2 className={h2}>Saltwater Marina and Timar</h2>
             <div className="mt-8 max-w-xl space-y-5 leading-relaxed text-ink-2">
               <p>
                 <a href={SALTWATER_MARINA.website} target="_blank" rel="noreferrer" className="link-grow pb-0.5 font-medium text-ink">
@@ -266,7 +266,7 @@ function Objectives() {
     <section id="objectives" className="scroll-mt-16 border-t border-line py-24 md:py-32">
       <div className="container-x grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className={h2}>Objectives.</h2>
+          <h2 className={h2}>Objectives</h2>
           <p className="mt-6 max-w-sm leading-relaxed text-ink-2">What Timar has to do to count as done, across both phases of the project.</p>
         </div>
         <ol className="divide-y divide-line border-y border-line">
@@ -301,7 +301,7 @@ function Team() {
     <section id="team" className="scroll-mt-16 border-t border-line bg-paper-2/60 py-24 md:py-32">
       <div className="container-x">
         <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-end">
-          <h2 className={h2}>The team behind the record.</h2>
+          <h2 className={h2}>The team behind the record</h2>
           <p className="max-w-md leading-relaxed text-ink-2">
             Timar is the final year project of two Computer Science students at SZABIST University, Karachi, built together with Saltwater Marina.
           </p>
@@ -406,7 +406,7 @@ function Species() {
     <section id="species" className="mt-24 scroll-mt-16 overflow-hidden border-t border-line py-24 md:mt-32 md:py-32">
       <div className="container-x grid gap-8 md:grid-cols-[1fr_1fr] md:items-end">
         <div>
-          <h2 className={h2}>Why the name.</h2>
+          <h2 className={h2}>Why the name</h2>
         </div>
         <p className="max-w-md leading-relaxed text-ink-2">
           Along the Sindh coast, <span className="font-medium text-ink">timar</span> is the everyday name for the grey mangrove, the hardy tree
@@ -454,7 +454,7 @@ function Closing() {
   return (
     <section className="border-t border-line py-24 md:py-28">
       <div className="container-x grid items-end gap-10 md:grid-cols-[1.4fr_1fr]">
-        <h2 className={h2}>Come and plant one with us.</h2>
+        <h2 className={h2}>Come and plant one with us</h2>
         <div className="flex flex-wrap gap-3">
           <Button to="/signup" size="lg" arrow>
             Create account

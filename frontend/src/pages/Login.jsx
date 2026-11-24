@@ -55,7 +55,7 @@ export default function Login() {
       <AnimatePresence mode="wait">
         {step === 'email' ? (
           <motion.div key="email" {...slide}>
-            <h1 className="font-display text-[2.4rem] leading-[1.05]">Welcome back</h1>
+            <h1 className="font-display text-[2.4rem] leading-[1.05]">Sign in to your record</h1>
             <p className="mt-3 text-ink-2">
               New here?{' '}
               <Link to="/signup" className="link-grow pb-0.5 font-medium text-ink">

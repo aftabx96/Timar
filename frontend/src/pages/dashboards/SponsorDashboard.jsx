@@ -142,7 +142,7 @@ function AdopterOverview({ count, adoptions, plots, error }) {
               initial={{ clipPath: 'inset(0 0 100% 0)' }}
               animate={{ clipPath: 'inset(0 0 0% 0)' }}
               transition={{ duration: 0.6, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl border border-line bg-paper p-5"
+              className="rounded-2xl bg-paper-2/70 p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <span className="rounded-full bg-paper-2 px-3 py-1 font-mono text-xs">{p.plot}</span>

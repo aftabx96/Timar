@@ -102,7 +102,7 @@ export function Journal() {
     <Shell>
       <section className="container-x">
         <div className="grid gap-8 md:grid-cols-[1.3fr_1fr] md:items-end">
-          <MaskLines lines={['From the creeks.']} as="h1" className="font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[1] tracking-[-0.02em]" />
+          <MaskLines lines={['From the creeks']} as="h1" className="font-display text-[clamp(2.6rem,6.5vw,5rem)] leading-[1] tracking-[-0.02em]" />
           <p className="max-w-md text-lg leading-relaxed text-ink-2">
             Every drive Saltwater Marina runs, and what we have learned about the forest along the way.
           </p>
@@ -133,7 +133,7 @@ export function Journal() {
                   <h3 className={`link-grow mt-1 inline pb-0.5 font-display ${i === 0 ? 'text-3xl md:text-4xl' : 'text-2xl'}`}>{d.title}</h3>
                   <p className="mt-2 text-sm text-ink-2">{facts(d).join(' / ')}</p>
                 </div>
-                <span className="mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1 ring-ink transition-transform duration-500 ease-[var(--ease-tide)] group-hover:-rotate-45">
+                <span className="mt-2 flex h-11 w-6 shrink-0 items-center justify-end transition-transform duration-500 ease-[var(--ease-tide)] group-hover:-rotate-45">
                   <Arrow />
                 </span>
               </div>
@@ -184,7 +184,7 @@ export function Journal() {
                     </h3>
                     <p className="mt-1.5 line-clamp-2 max-w-xl text-sm text-ink-2">{a.summary}</p>
                   </div>
-                  <span className="hidden h-11 w-11 items-center justify-center rounded-full ring-1 ring-ink transition-transform duration-500 ease-[var(--ease-tide)] group-hover:-rotate-45 sm:flex">
+                  <span className="hidden h-11 w-6 items-center justify-end transition-transform duration-500 ease-[var(--ease-tide)] group-hover:-rotate-45 sm:flex">
                     <Arrow />
                   </span>
                 </Link>

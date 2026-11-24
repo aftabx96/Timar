@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'motion/react'
 import { Navbar, Footer } from '../components/SiteChrome'
 import CreekMap from '../components/CreekMap'
-import { Arrow, Button, CountUp, MaskLines, TideLine } from '../components/ui'
+import { Button, CountUp } from '../components/ui'
 import { SurvivalCurve } from '../components/charts'
 import { MangroveForest } from '../components/illustrations'
-import Photo from '../components/Photo'
 import SitesMap from '../components/SitesMap'
 import MudGauge from '../components/MudGauge'
-import { SALTWATER_MARINA, STANDARD_DRIVE } from '../lib/sites'
-import { FIELD_DAY, FIELD_DRIVE, FIELD_PLACE, PHOTOS, dscName, src } from '../lib/fieldPhotos'
+import { SALTWATER_MARINA } from '../lib/sites'
+import { FIELD_DRIVE, FIELD_PLACE, PHOTOS, src } from '../lib/fieldPhotos'
 
 export default function Home() {
   useEffect(() => {
@@ -35,115 +34,95 @@ export default function Home() {
 
 /* ---------------------------------------------------------------- hero */
 
+const ease = [0.22, 1, 0.36, 1]
+
+/*
+  "Every / mangrove / we plant gets a record", with "mangrove" cut out of a creek bank photo. The intro and
+  actions sit beside the last line, and the three figures run along a forest green band at the bottom.
+  Type sizes follow both the width and the height of the screen, so the whole hero fits on the first screen.
+*/
 function Hero() {
   return (
-    <section className="relative overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
-      <div className="container-x grid items-center gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-        <div>
-          <MaskLines
-            lines={['Every mangrove', 'we plant gets', 'a record.']}
-            className="font-display text-[clamp(2.75rem,7vw,5.4rem)] leading-[0.98] tracking-[-0.02em] text-ink"
-          />
-          <motion.p
-            initial={{ clipPath: 'inset(0 0 100% 0)', y: 14 }}
-            animate={{ clipPath: 'inset(0 0 -10% 0)', y: 0 }}
-            transition={{ delay: 0.45, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-7 max-w-[34rem] text-lg leading-relaxed text-ink-2"
-          >
-            Timar maps each plantation plot in the creeks of Karachi, photographs it from the same marked stakes at every field visit, and shows the people who adopt them the
-            exact plants their money put in the mud.
-          </motion.p>
+    <section className="relative flex min-h-svh flex-col pt-16 md:pt-[72px]">
+      <div className="container-x flex flex-1 items-center py-4 md:py-4">
+        <div className="relative w-full">
+          <h1 className="font-display text-ink">
+            <motion.span
+              className="block text-[clamp(2.75rem,12vw,4rem)] leading-[0.9] tracking-[-0.035em] md:text-[min(7.8vw,12.4vh,7rem)]"
+              initial={{ clipPath: 'inset(0 0 100% 0)', y: 24 }}
+              animate={{ clipPath: 'inset(0 0 -20% 0)', y: 0 }}
+              transition={{ duration: 0.8, ease }}
+            >
+              Every
+            </motion.span>
+            <motion.span
+              // the bottom padding covers the tail of the g, so the photo fills it and it clears the next line
+              className="photo-word -ml-[0.03em] block pb-[0.2em] font-bold text-[clamp(4.5rem,23vw,9rem)] leading-[0.82] tracking-[-0.055em] md:text-[min(20.5vw,28vh,18.75rem)]"
+              style={{ backgroundImage: `url(${src(PHOTOS.bank, 1600)})`, backgroundPosition: '50% 38%' }}
+              initial={{ clipPath: 'inset(0 100% 0 0)' }}
+              animate={{ clipPath: 'inset(0 0% 0% 0)' }}
+              transition={{ duration: 1.1, delay: 0.15, ease }}
+            >
+              mangrove
+            </motion.span>
+            <motion.span
+              // on desktop this line keeps at least the height of the intro block beside it, so that block never rides up into "mangrove"
+              className="block text-[clamp(2.5rem,10vw,3.75rem)] leading-[0.9] tracking-[-0.035em] md:min-h-[10.5rem] md:text-[min(7.8vw,12vh,7rem)] lg:min-h-[9.5rem]"
+              initial={{ clipPath: 'inset(0 0 100% 0)', y: 24 }}
+              animate={{ clipPath: 'inset(0 0 -20% 0)', y: 0 }}
+              transition={{ duration: 0.8, delay: 0.3, ease }}
+            >
+              we plant gets <br className="hidden md:block" />a record
+            </motion.span>
+          </h1>
+
           <motion.div
-            initial={{ clipPath: 'inset(0 0 100% 0)', y: 14 }}
-            animate={{ clipPath: 'inset(0 0 -10% 0)', y: 0 }}
-            transition={{ delay: 0.58, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-9 flex flex-wrap gap-3"
+            className="mt-6 max-w-[380px] md:absolute md:bottom-0 md:right-0 md:mt-0 md:max-w-[320px] lg:max-w-[380px]"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.45, ease }}
           >
-            <Button to="/signup" size="lg" arrow>
-              Adopt a mangrove
-            </Button>
-            <Button to="/signup" size="lg" variant="outline">
-              Book a plantation trip
-            </Button>
+            <p className="leading-relaxed text-ink-2">
+              Timar maps each plantation plot in the creeks of Karachi and photographs it from the same marked stakes at every field visit.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button to="/signup" arrow>
+                Adopt a mangrove
+              </Button>
+              <Button to="/signup" variant="outline">
+                Book a trip
+              </Button>
+            </div>
           </motion.div>
-          <motion.dl
-            initial={{ clipPath: 'inset(0 100% 0 0)' }}
-            animate={{ clipPath: 'inset(0 0% 0 0)' }}
-            transition={{ delay: 0.8, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-12 grid max-w-md grid-cols-3 divide-x divide-line border-y border-line py-4"
-          >
+        </div>
+      </div>
+
+      {/* the figures, on a forest green band */}
+      <motion.div
+        className="bg-ink text-paper"
+        initial={{ clipPath: 'inset(0 100% 0 0)' }}
+        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+        transition={{ duration: 0.9, delay: 0.6, ease }}
+      >
+        <div className="container-x flex flex-wrap items-center justify-between gap-x-10 gap-y-4 py-5 md:py-6">
+          <dl className="flex divide-x divide-paper/20">
             {[
               ['Planted so far', '7,000+'],
               ['Drives run', '30+'],
               ['Goal by 2035', '10 million'],
             ].map(([k, v]) => (
-              <div key={k} className="px-4 first:pl-0">
-                <dt className="eyebrow">{k}</dt>
-                <dd className="mt-1 font-display text-2xl text-ink">{v}</dd>
+              <div key={k} className="px-4 first:pl-0 sm:px-10">
+                <dt className="font-mono text-[0.68rem] text-paper/65 sm:text-xs">{k}</dt>
+                <dd className="mt-1.5 font-display text-[clamp(1.5rem,2.4vw,2.25rem)] leading-none tracking-[-0.02em]">{v}</dd>
               </div>
             ))}
-          </motion.dl>
+          </dl>
+          <a href="#how" className="link-grow pb-0.5 font-mono text-xs text-paper/85">
+            How a plot gets its record ↓
+          </a>
         </div>
-
-        <HeroPhotos />
-      </div>
-      <TideLine className="absolute inset-x-0 bottom-0 h-5" opacity={0.35} />
-    </section>
-  )
-}
-
-// Two real photos from the field day, the larger one drifting slightly slower than the page.
-function HeroPhotos() {
-  const ref = useRef(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const drift = useTransform(scrollYProgress, [0, 1], ['0%', '12%'])
-  const ease = [0.22, 1, 0.36, 1]
-
-  return (
-    <div ref={ref} className="relative pb-14 sm:pb-20 lg:pl-6">
-      <motion.div
-        className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-paper-3 sm:aspect-[5/5] lg:aspect-[4/5]"
-        initial={{ clipPath: 'inset(100% 0 0 0 round 28px)' }}
-        animate={{ clipPath: 'inset(0% 0 0 0 round 28px)' }}
-        transition={{ duration: 1.2, delay: 0.1, ease }}
-      >
-        {/* a portrait crop cut from the full size original, so the browser never has to stretch it */}
-        <motion.img
-          src="/field/dsc02012-hero-1400.webp"
-          srcSet="/field/dsc02012-hero-900.webp 900w, /field/dsc02012-hero-1400.webp 1400w"
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          alt={PHOTOS.bank.alt}
-          fetchPriority="high"
-          className="absolute inset-x-0 -top-[6%] h-[118%] w-full object-cover"
-          style={{ objectPosition: '50% 40%', y: drift }}
-          initial={{ scale: 1.15 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.8, delay: 0.1, ease }}
-        />
       </motion.div>
-
-      <motion.figure
-        className="absolute bottom-0 left-0 w-[38%] sm:w-[34%] lg:-left-6"
-        initial={{ clipPath: 'inset(0 100% 0 0)', rotate: -3 }}
-        animate={{ clipPath: 'inset(0 0% 0 0)', rotate: -3 }}
-        transition={{ duration: 1, delay: 0.75, ease }}
-      >
-        <div className="overflow-hidden rounded-2xl border-[6px] border-paper bg-paper">
-          <img
-            src={src(PHOTOS.seedlingStump, 800)}
-            alt={PHOTOS.seedlingStump.alt}
-            className="aspect-[3/4] w-full rounded-[10px] object-cover"
-            style={{ objectPosition: PHOTOS.seedlingStump.focus }}
-          />
-        </div>
-      </motion.figure>
-
-      <p className="absolute bottom-1 right-0 max-w-[55%] text-right font-mono text-[0.7rem] leading-relaxed text-muted sm:bottom-4">
-        {FIELD_PLACE} creek, {FIELD_DAY}
-        <br />
-        {dscName(PHOTOS.bank)}, {PHOTOS.bank.time}
-      </p>
-    </div>
+    </section>
   )
 }
 
@@ -173,7 +152,7 @@ function RecordSection() {
       <div className="container-x grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <div className="lg:pt-6">
           <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
-            A plantation drive is not a forest.
+            A plantation drive is not a forest
           </h2>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-ink-2">
             Thousands of seedlings go into Karachi&apos;s creeks every year. The photos end up in phone galleries and group chats. Six months
@@ -311,7 +290,7 @@ function HowItWorks() {
       <div className="container-x grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
-            From mud to a record you can check.
+            From mud to a record you can check
           </h2>
           <p className="mt-6 max-w-sm leading-relaxed text-ink-2">
             Four steps, the same for every plot. Each one leaves something behind that someone else can look at later.
@@ -361,7 +340,7 @@ function Sites() {
       <div className="container-x">
         <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-end">
           <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
-            Every drive leaves from Rehri Goth.
+            Every drive leaves from Rehri Goth
           </h2>
           <div className="max-w-md">
             <p className="leading-relaxed text-ink-2">
@@ -395,7 +374,7 @@ function Impact() {
       <div className="container-x">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">The coast so far.</h2>
+            <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">The coast so far</h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-paper/75">
             Saltwater Marina&apos;s own published figures. What nobody can show yet is how those mangroves are doing today. That is the record
@@ -482,7 +461,7 @@ function ClosingCta() {
     <section className="relative overflow-hidden pt-24 md:pt-36">
       <div className="container-x grid items-end gap-10 md:grid-cols-[1.4fr_1fr]">
         <h2 className="font-display text-[clamp(2.4rem,6vw,4.8rem)] leading-[1] tracking-[-0.02em]">
-          Your mangrove, at a coordinate you can visit.
+          Your mangrove, at a coordinate you can visit
         </h2>
         <div>
           <p className="leading-relaxed text-ink-2">

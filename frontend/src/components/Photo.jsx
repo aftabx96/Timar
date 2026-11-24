@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'motion/react'
-import { FIELD_DAY, dscName, src, srcSet } from '../lib/fieldPhotos'
+import { FIELD_DAY, src, srcSet } from '../lib/fieldPhotos'
 
 /*
   A field photo. It uncovers with a clip wipe the first time it scrolls into view (no fade),
@@ -54,7 +54,7 @@ export default function Photo({
       <figcaption className={`mt-3 text-sm leading-relaxed text-ink-2 ${captionClassName}`}>
         {caption === true ? null : <span>{caption} </span>}
         <span className="mt-1 block font-mono text-[0.7rem] text-muted">
-          {dscName(photo)} / {FIELD_DAY}, {photo.time}
+          {FIELD_DAY}, {photo.time}
         </span>
       </figcaption>
     </figure>

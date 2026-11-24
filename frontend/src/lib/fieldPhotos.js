@@ -49,4 +49,3 @@ export const PHOTOS = {
 
 export const src = (p, w = 1600) => `/field/${p.file}-${w}.webp`
 export const srcSet = (p) => `/field/${p.file}-800.webp 800w, /field/${p.file}-1600.webp 1600w`
-export const dscName = (p) => p.file.toUpperCase()

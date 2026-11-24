@@ -12,11 +12,6 @@ const roleName = {
   admin: 'Saltwater Marina',
 }
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
-
 // Small glyphs drawn for the nav. Kept deliberately plain: a shape per area, not an icon set.
 const GLYPHS = {
   overview: <path d="M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z" />,
@@ -64,9 +59,9 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="dashboard-app min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
       {/* sidebar, desktop */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-paper-2/50 px-4 py-6 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-line bg-paper-2/50 px-4 py-6 lg:flex">
         <div className="px-2">
           <Logo to="/" />
         </div>
@@ -95,15 +90,16 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
             })}
           </ul>
         </nav>
-        <div className="rounded-2xl border border-line bg-paper p-3">
+        {/* who is signed in: an open row under a hairline, like the dashboard sections */}
+        <div className="mt-6 shrink-0 border-t border-line px-2 pt-4">
           <div className="flex items-center gap-3">
-            <Avatar name={user.name} src={user.profile?.photo} />
+            <Avatar name={user.name} src={user.profile?.photo} className="h-9 w-9 text-xs" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{user.name}</p>
               <p className="truncate text-xs text-muted">{user.email}</p>
             </div>
           </div>
-          <button onClick={signOut} className="mt-3 w-full rounded-lg py-2 text-sm text-ink-2 ring-1 ring-line transition-colors hover:bg-ink hover:text-paper hover:ring-ink">
+          <button onClick={signOut} className="link-grow ml-12 mt-2 pb-0.5 text-sm text-ink-2 hover:text-rust">
             Sign out
           </button>
         </div>
@@ -154,7 +150,7 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
           <div className="mb-8">
             <p className="font-mono text-xs text-muted lg:hidden">{today}</p>
             <h1 className="mt-1 font-display text-[clamp(1.9rem,3.6vw,2.6rem)] leading-[1.08]">
-              {title ?? `${greeting()}, ${user.name.split(' ')[0]}.`}
+              {title ?? (user.role === 'company' ? user.profile?.company || 'Company overview' : user.role === 'volunteer' ? 'Field work' : user.adopted > 0 ? 'Your mangroves' : 'Overview')}
             </h1>
             {subtitle ? <p className="mt-2 max-w-2xl text-ink-2">{subtitle}</p> : null}
           </div>
@@ -191,9 +187,9 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
 
 export function Panel({ title, meta, action, className = '', children, pad = true }) {
   return (
-    <section className={`rounded-[22px] border border-line bg-white/60 ${className}`}>
+    <section className={`dashboard-panel ${className}`}>
       {title ? (
-        <header className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6">
+        <header className="flex items-start justify-between gap-4 pt-6">
           <div>
             <h2 className="font-medium text-ink">{title}</h2>
             {meta ? <p className="mt-0.5 text-sm text-muted">{meta}</p> : null}
@@ -201,14 +197,14 @@ export function Panel({ title, meta, action, className = '', children, pad = tru
           {action}
         </header>
       ) : null}
-      <div className={pad ? 'p-5 sm:p-6' : ''}>{children}</div>
+      <div className={pad ? 'pt-5 pb-2' : ''}>{children}</div>
     </section>
   )
 }
 
 export function Stat({ label, value, note, tone }) {
   return (
-    <div className="rounded-[22px] border border-line bg-white/60 p-5">
+    <div className="dashboard-stat">
       <p className="text-sm text-muted">{label}</p>
       <p className={`mt-2 font-display text-[2.1rem] leading-none ${tone === 'rust' ? 'text-rust' : 'text-ink'}`}>{value}</p>
       {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
