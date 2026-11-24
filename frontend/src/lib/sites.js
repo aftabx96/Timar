@@ -102,3 +102,12 @@ export const KADERU_SOURCE = {
   label: 'Reporterre',
   url: 'https://reporterre.net/REP-Croissance-urbaine-contre-urgence-climatique-mobilisations-citoyennes-pour-le-climat',
 }
+
+// Sentinel-2 cloudless satellite tiles (EOX), used by the sites map and the plots map
+export const TILES = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/{z}/{y}/{x}.jpg'
+export const ATTRIBUTION =
+  '<a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2021)'
+
+// Sharper aerial imagery for the plot maps, where people zoom right in on a plot (Esri World Imagery)
+export const PLOT_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+export const PLOT_ATTRIBUTION = 'Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS User Community'

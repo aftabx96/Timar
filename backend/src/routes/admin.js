@@ -40,7 +40,9 @@ router.get(
          (SELECT count(*) FROM adoptions WHERE status = 'paid' AND plot_code IS NULL) AS needs_plot,
          (SELECT count(*) FROM users) AS users,
          (SELECT count(*) FROM users WHERE created_at >= date_trunc('month', now())) AS new_users,
-         (SELECT count(*) FROM drives WHERE NOT published) + (SELECT count(*) FROM articles WHERE NOT published) AS drafts`,
+         (SELECT count(*) FROM drives WHERE NOT published) + (SELECT count(*) FROM articles WHERE NOT published) AS drafts,
+         (SELECT count(*) FROM plots) AS plots,
+         (SELECT COALESCE(sum(seedlings), 0) FROM plots) AS seedlings`,
     )
     // saplings planted and sign ups per month this year
     const saplings = await db.query(
@@ -65,6 +67,8 @@ router.get(
       users: n.users,
       newUsers: n.new_users,
       drafts: n.drafts,
+      plots: n.plots,
+      seedlings: n.seedlings,
       saplingsByMonth: perMonth(saplings),
       signupsByMonth: perMonth(signups),
     })
@@ -161,6 +165,8 @@ router.put(
       .object({ plot: z.string().trim().toUpperCase().regex(/^[A-Z]{2}-\d{3}$/, 'Use a plot code like KD-014.') })
       .parse(req.body)
     const db = await getDb()
+    const known = await db.query('SELECT 1 FROM plots WHERE code = $1', [plot])
+    if (!known.rows[0]) throw badRequest('There is no plot with that code. Add it under Plots first.', { field: 'plot' })
     const { rows } = await db.query(`UPDATE adoptions SET plot_code = $2 WHERE id = $1 AND status = 'paid' RETURNING id`, [id, plot])
     if (!rows[0]) throw badRequest('Only paid adoptions can be given a plot.', { field: 'plot' })
     res.status(204).end()

@@ -202,6 +202,13 @@
   border-radius: 999px;
   transition: transform 0.3s var(--ease-tide);
 }
+/* plots map zoomed out: only the selected plot keeps its code, the others show it on hover */
+.plots-map.is-far .site-pin:not(.is-selected) .site-pin__label {
+  display: none;
+}
+.plots-map.is-far .site-pin:hover .site-pin__label {
+  display: inline-block;
+}
 .site-pin.is-selected .site-pin__label {
   background: var(--color-ink);
   color: var(--color-paper);

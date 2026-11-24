@@ -13,7 +13,7 @@ process.env.UPLOAD_DIR = uploads
 
 const { createApp } = await import('../src/app.js')
 const { migrate } = await import('../src/db/migrate.js')
-const { seedDemoUsers, DEMO_PASSWORD } = await import('../src/db/seed.js')
+const { seedDemoUsers, seedFieldWork, DEMO_PASSWORD } = await import('../src/db/seed.js')
 const { seedContent } = await import('../src/db/seedContent.js')
 const { closeDb } = await import('../src/db/index.js')
 
@@ -23,6 +23,7 @@ let base
 before(async () => {
   await migrate({ log: () => {} })
   await seedDemoUsers()
+  await seedFieldWork()
   await seedContent()
   server = createApp().listen(0)
   base = `http://localhost:${server.address().port}`
@@ -205,9 +206,11 @@ test('admin marks an adoption paid, assigns its plot and changes roles', async (
   assert.equal(after.adopted, before.adopted + 10)
 
   assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kaderu' })).status, 400)
-  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-030' })).status, 204)
+  // a code that looks right but is not a plot in the registry
+  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-099' })).status, 400)
+  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-027' })).status, 204)
   const planted = (await sponsor('GET', '/api/me/adoptions')).body.adoptions.find((a) => a.id === waiting.id)
-  assert.equal(planted.plot, 'KD-030')
+  assert.equal(planted.plot, 'KD-027')
 
   // roles
   const users = (await admin('GET', '/api/admin/users')).body.users

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
 import { Button, Pill, Spinner } from '../../components/ui'
 import { LatestDrive, WorthReading } from '../../components/JournalPanels'
+import MyPlots from '../../components/MyPlots'
 import { PHOTOS as FIELD, src } from '../../lib/fieldPhotos'
 import { STANDARD_DRIVE } from '../../lib/sites'
 import { formatDate } from '../../lib/api'
@@ -26,7 +27,7 @@ const VISITOR_NAV = [
 
 const ADOPTER_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
-  { key: 'mangroves', label: 'My mangroves', glyph: 'plots', short: 'Mangroves', plan: 'Each plot with its coordinates and the photo timeline from every survey visit.' },
+  { key: 'mangroves', label: 'My mangroves', glyph: 'plots', short: 'Mangroves' },
   { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Browse plantation drives and Mangrove Safaris, book seats and see joining details.' },
   { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
 ]
@@ -68,6 +69,8 @@ export default function SponsorDashboard() {
         ) : (
           <VisitorOverview />
         )
+      ) : section.key === 'mangroves' ? (
+        <MyPlots />
       ) : (
         <Upcoming section={section} />
       )}

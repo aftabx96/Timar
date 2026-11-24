@@ -6,8 +6,9 @@ import { Columns } from '../../components/charts'
 import ContentManager from '../../components/admin/ContentManager'
 import AdoptionsManager from '../../components/admin/AdoptionsManager'
 import UsersManager from '../../components/admin/UsersManager'
+import PlotsManager from '../../components/admin/PlotsManager'
 import { AlertsPanel, AuditPanel, HealthPanel, PlotsTable, ReportsPanel, SurveyQueue, TripsPanel } from '../../components/FeaturePanels'
-import { ALERTS, PLOTS, SURVEYS, TRIPS } from '../../lib/previewData'
+import { ALERTS, SURVEYS, TRIPS } from '../../lib/previewData'
 import { api, formatDate } from '../../lib/api'
 
 /*
@@ -23,7 +24,7 @@ const SECTIONS = [
   { key: 'volunteers', label: 'Volunteers', glyph: 'people', short: 'Volunteers' },
   { key: 'users', label: 'Users and roles', glyph: 'log', short: 'Users' },
   { key: 'content', label: 'Content', glyph: 'learn' },
-  { key: 'plots', label: 'Plots', glyph: 'plots', plan: 'Create, edit and map plots. Draw boundaries, set species and assign a responsible person.' },
+  { key: 'plots', label: 'Plots', glyph: 'plots' },
   { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Create trips, set capacity and fees, mark attendance on the day.' },
 ]
 
@@ -87,6 +88,8 @@ export default function AdminDashboard() {
         <UsersManager onChanged={load} />
       ) : active === 'content' ? (
         <ContentManager />
+      ) : active === 'plots' ? (
+        <PlotsManager />
       ) : (
         <Upcoming section={section} />
       )}
@@ -111,7 +114,7 @@ function Overview({ overview, requests, onDecided, go }) {
       <Stat label="Raised" value={`Rs. ${o.raised.toLocaleString()}`} note="From paid adoptions" />
       <Stat label="Volunteers" value={o.volunteers} note={`${o.pendingVolunteers} asking to join`} />
       <Stat label="Accounts" value={o.users} note={`${o.newUsers} new this month`} />
-      <Stat label="Active plots" value={PLOTS.length} note={`${PLOTS.reduce((n, p) => n + p.seedlings, 0).toLocaleString()} seedlings mapped`} />
+      <Stat label="Plots" value={o.plots} note={`${o.seedlings.toLocaleString()} seedlings mapped`} />
       <Stat label="Surveys to check" value={SURVEYS.length} note="Stake photos waiting" tone={SURVEYS.length ? 'rust' : undefined} />
       <Stat label="Trips this month" value={TRIPS.filter((t) => t.date.slice(0, 7) === '2026-11').length} note={`${TRIPS.reduce((n, t) => n + t.booked, 0)} seats booked`} />
       <Stat label="Satellite alerts" value={ALERTS.filter((a) => a.status !== 'cleared').length} note="Open or being checked" />

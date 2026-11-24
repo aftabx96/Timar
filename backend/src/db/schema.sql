@@ -1,4 +1,4 @@
--- Timar database: six tables.
+-- Timar database: ten tables.
 -- Runs every time the server starts. IF NOT EXISTS means existing tables and data are left alone.
 
 -- Everyone who signs up. Profile answers from the setup screen live here too.
@@ -90,4 +90,66 @@ CREATE TABLE IF NOT EXISTS adoptions (
   plot_code   text, -- filled in once the saplings are planted in a plot
   status      text NOT NULL DEFAULT 'pending', -- pending, paid or refunded
   created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- Plantation plots. Each plot has marked stakes that are photographed at every survey visit.
+CREATE TABLE IF NOT EXISTS plots (
+  id          serial PRIMARY KEY,
+  code        text NOT NULL UNIQUE, -- like KD-014: site letters and a number
+  site        text NOT NULL,        -- Kaderu Island, Buddo Island ...
+  location    text NOT NULL DEFAULT '', -- where on the site, like north shore
+  species     text NOT NULL DEFAULT 'Avicennia marina',
+  planted_on  date NOT NULL,
+  seedlings   int  NOT NULL DEFAULT 0,
+  lat         double precision,
+  lng         double precision,
+  boundary    jsonb,                -- the plot's outline as a list of [lat, lng] points, drawn on the map
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+-- added after the table was first created, so older databases get the column too
+ALTER TABLE plots ADD COLUMN IF NOT EXISTS boundary jsonb;
+
+-- Trips people can book: plantation drives, Mangrove Safaris and school visits.
+CREATE TABLE IF NOT EXISTS trips (
+  id            serial PRIMARY KEY,
+  title         text NOT NULL,
+  kind          text NOT NULL DEFAULT 'drive', -- drive, safari or visit
+  trip_date     date NOT NULL,
+  leaves_at     text NOT NULL DEFAULT '07:00',
+  departs_from  text NOT NULL DEFAULT 'Rehri Goth jetty',
+  seats         int  NOT NULL,                 -- how many people fit
+  price_pkr     int  NOT NULL DEFAULT 0,       -- per person
+  summary       text NOT NULL DEFAULT '',
+  status        text NOT NULL DEFAULT 'open',  -- open, closed or cancelled
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- Seats a user booked on a trip. Payment is confirmed by Saltwater Marina, like adoptions.
+CREATE TABLE IF NOT EXISTS trip_bookings (
+  id          serial PRIMARY KEY,
+  trip_id     int NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+  user_id     int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  seats       int NOT NULL,
+  amount_pkr  int NOT NULL,
+  status      text NOT NULL DEFAULT 'pending', -- pending, paid or cancelled
+  attended    boolean NOT NULL DEFAULT false,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- Photo surveys of a plot. Saltwater Marina assigns one to a volunteer, the volunteer uploads
+-- the stake photos, and a coordinator verifies or returns them.
+CREATE TABLE IF NOT EXISTS surveys (
+  id            serial PRIMARY KEY,
+  plot_id       int  NOT NULL REFERENCES plots (id) ON DELETE CASCADE,
+  volunteer_id  int  REFERENCES users (id) ON DELETE SET NULL,
+  title         text NOT NULL,                  -- like Month 6 photo survey
+  due_on        date NOT NULL,
+  instructions  text NOT NULL DEFAULT '',
+  status        text NOT NULL DEFAULT 'assigned', -- assigned, submitted, verified or returned
+  photos        jsonb NOT NULL DEFAULT '[]',     -- list of { src, stake, note }
+  notes         text NOT NULL DEFAULT '',        -- what the volunteer saw
+  review_note   text NOT NULL DEFAULT '',        -- why it was returned
+  submitted_at  timestamptz,
+  checked_at    timestamptz,
+  created_at    timestamptz NOT NULL DEFAULT now()
 );

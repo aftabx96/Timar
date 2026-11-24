@@ -5,7 +5,8 @@ import { Button, Pill } from './ui'
 import { Columns } from './charts'
 import { Seedling } from './illustrations'
 import { formatDate } from '../lib/api'
-import { AUDIT, ALERTS, FEED, HEALTH, HOURS, IMPACT, MY_BOOKING, PLOTS, REPORTS, SURVEYS, TASKS, TIMELINE, TRIPS, VISITS, plotByCode } from '../lib/previewData'
+import { PLOT_STATUS, usePlots } from '../lib/field'
+import { AUDIT, ALERTS, FEED, HEALTH, HOURS, IMPACT, MY_BOOKING, REPORTS, SURVEYS, TASKS, TIMELINE, TRIPS, VISITS, plotByCode } from '../lib/previewData'
 
 /*
   Dashboard panels for the features that are not in the database yet. They read lib/previewData.js.
@@ -17,17 +18,13 @@ const day = (iso) => formatDate(iso, { day: 'numeric', month: 'short' })
 const dayYear = (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 const weekday = (iso) => formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' })
 
-const PLOT_STATUS = {
-  checked: ['leaf', 'Photos checked'],
-  review: ['muted', 'Survey in review'],
-  new: ['tide', 'Newly planted'],
-  flagged: ['rust', 'Needs a look'],
-}
-
 /* ---------------------------------------------------------------- plots */
 
+// plots from the plot registry (GET /api/plots); `codes` narrows it to some plots
 export function PlotsTable({ codes, className = '', title = 'Plots', meta }) {
-  const plots = codes ? PLOTS.filter((p) => codes.includes(p.code)) : PLOTS
+  const { list } = usePlots()
+  const all = list ?? []
+  const plots = codes ? all.filter((p) => codes.includes(p.code)) : all
   return (
     <Panel className={className} title={title} meta={meta ?? `${plots.length} plots, ${plots.reduce((s, p) => s + p.seedlings, 0).toLocaleString()} seedlings`} pad={false}>
       <div className="overflow-x-auto px-2 pb-3 sm:px-3">
@@ -46,10 +43,11 @@ export function PlotsTable({ codes, className = '', title = 'Plots', meta }) {
               <tr key={p.code} className="border-t border-line transition-colors hover:bg-paper-2">
                 <td className="whitespace-nowrap px-3 py-3.5 font-mono text-xs">{p.code}</td>
                 <td className="px-3 py-3.5">
-                  {p.site}, {p.where}
+                  {p.site}
+                  {p.location ? `, ${p.location}` : ''}
                 </td>
                 <td className="px-3 py-3.5 italic text-ink-2">{p.species}</td>
-                <td className="px-3 py-3.5 text-ink-2">{dayYear(p.planted)}</td>
+                <td className="px-3 py-3.5 text-ink-2">{dayYear(p.plantedOn)}</td>
                 <td className="px-3 py-3.5 tabular-nums">{p.seedlings.toLocaleString()}</td>
                 <td className="px-3 py-3.5 text-ink-2">{p.lastSurvey ? dayYear(p.lastSurvey) : 'First due soon'}</td>
                 <td className="px-3 py-3.5 text-right">

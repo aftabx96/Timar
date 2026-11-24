@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MAPPED_SITES, SITES } from '../lib/sites'
+import { ATTRIBUTION, MAPPED_SITES, SITES, TILES } from '../lib/sites'
 
 /*
   Real satellite map of the coast. Imagery is Sentinel-2 cloudless (EOX), the same satellite family
@@ -9,9 +9,6 @@ import { MAPPED_SITES, SITES } from '../lib/sites'
   The map opens on the whole coast, then flies to Kaderu Island the first time it scrolls into view.
 */
 
-const TILES = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/{z}/{y}/{x}.jpg'
-const ATTRIBUTION =
-  '<a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2021)'
 
 const statusLabel = { active: 'Planting', base: 'Home base', later: 'Not surveyed yet' }
 

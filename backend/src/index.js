@@ -1,13 +1,16 @@
 import { config } from './config.js'
 import { getDb, closeDb } from './db/index.js'
 import { migrate } from './db/migrate.js'
-import { seedDemoUsers } from './db/seed.js'
+import { seedDemoUsers, seedFieldWork } from './db/seed.js'
 import { seedContent } from './db/seedContent.js'
 import { createApp } from './app.js'
 
 const db = await getDb()
 await migrate()
-if (!config.isProd) await seedDemoUsers()
+if (!config.isProd) {
+  await seedDemoUsers()
+  await seedFieldWork()
+}
 await seedContent()
 
 const server = createApp().listen(config.port, () => {

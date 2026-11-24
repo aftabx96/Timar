@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
+import MyPlots from '../../components/MyPlots'
 import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
 import { Button, CountUp, Pill, Spinner } from '../../components/ui'
 import { SALTWATER_MARINA, STANDARD_DRIVE } from '../../lib/sites'
@@ -18,7 +19,7 @@ import { STAFF_DRIVES, TRIPS } from '../../lib/previewData'
 
 const NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
-  { key: 'plots', label: 'Plots', glyph: 'portfolio', plan: 'Each plot your company adopted, with its location and the photo timeline from every survey visit.' },
+  { key: 'plots', label: 'Plots', glyph: 'portfolio' },
   { key: 'trips', label: 'Staff drives', glyph: 'trips', short: 'Drives', plan: 'Book a plantation drive for your team, priced per person.' },
 ]
 
@@ -41,6 +42,8 @@ export default function CompanyDashboard() {
     >
       {active === 'overview' ? (
         <Overview adoptions={adoptions} error={error} />
+      ) : active === 'plots' ? (
+        <MyPlots who="Your company's" />
       ) : (
         <Upcoming section={section} />
       )}

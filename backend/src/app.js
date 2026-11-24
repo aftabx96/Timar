@@ -10,6 +10,7 @@ import profileRoutes from './routes/profile.js'
 import { adminContent, publicContent } from './routes/content.js'
 import uploadRoutes, { UPLOAD_DIR } from './routes/uploads.js'
 import adminRoutes from './routes/admin.js'
+import plotRoutes from './routes/plots.js'
 
 export function createApp() {
   const app = express()
@@ -43,6 +44,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }))
   app.use('/api/auth', authLimiter, authRoutes)
   app.use('/api/me', profileRoutes)
+  app.use('/api', plotRoutes)
   app.use('/api', publicContent)
   app.use('/api/admin', adminContent)
   app.use('/api/admin', adminRoutes)
