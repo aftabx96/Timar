@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 
 // Plot codes start with the site they are on: KD-014 is plot 14 on Kaderu Island.
@@ -8,13 +8,34 @@ export const plotSite = (code) => (code ? (SITE_OF[code.split('-')[0]] ?? 'Saltw
 
 /** The signed in user's adoptions from /api/me/adoptions, newest first. null while loading. */
 export function useAdoptions() {
-  const [state, setState] = useState({ adoptions: null, error: '' })
+  const [state, setState] = useState({ adoptions: null, cards: false, error: '' })
+  const reload = useCallback(
+    () =>
+      api('GET', '/me/adoptions')
+        .then((d) => setState({ adoptions: d.adoptions, cards: Boolean(d.cards), error: '' }))
+        .catch((e) => setState((s) => ({ adoptions: s.adoptions ?? [], error: e.message }))),
+    [],
+  )
   useEffect(() => {
-    api('GET', '/me/adoptions')
-      .then((d) => setState({ adoptions: d.adoptions, error: '' }))
-      .catch((e) => setState({ adoptions: [], error: e.message }))
-  }, [])
-  return state
+    reload()
+  }, [reload])
+
+  // While an adoption waits for payment, check again every 15 seconds and whenever the person comes
+  // back to the tab, so a payment staff confirm shows up without reloading the page.
+  const waiting = state.adoptions?.some((a) => a.status === 'pending')
+  useEffect(() => {
+    const again = () => document.visibilityState === 'visible' && reload()
+    window.addEventListener('focus', again)
+    document.addEventListener('visibilitychange', again)
+    const timer = waiting ? setInterval(again, 15000) : null
+    return () => {
+      window.removeEventListener('focus', again)
+      document.removeEventListener('visibilitychange', again)
+      clearInterval(timer)
+    }
+  }, [waiting, reload])
+
+  return { ...state, reload }
 }
 
 /** Paid adoptions grouped by plot: [{ plot, site, quantity, amount, since }] with the largest first. */

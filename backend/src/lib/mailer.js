@@ -68,3 +68,32 @@ export async function sendCodeEmail({ to, name, code, purpose, minutes }) {
   }
   await t.sendMail({ from: config.mailFrom, to, subject, text, html: codeHtml({ name, code, purpose, minutes }) })
 }
+
+/*
+  A short notice about someone's adoption: payment confirmed, proof turned down, planted in a plot.
+  Never sent to demo accounts or without a mail server (printed instead), and never throws: a mail
+  problem must not undo what staff just saved.
+*/
+export async function sendNoticeEmail({ to, name, subject, lines }) {
+  const text = `Hello ${name},\n\n${lines.join('\n\n')}\n\nYou can see it on your Timar dashboard.\n\nTimar, with Saltwater Marina`
+  const t = getTransport()
+  if (!t || config.demoEmails.includes(String(to).toLowerCase())) {
+    if (!config.isTest) console.log(`[mail] to=${to} subject="${subject}"`)
+    return
+  }
+  const html = `<!doctype html><html><body style="margin:0;background:#f2f2ea;padding:32px 12px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
+    <table role="presentation" width="100%" style="max-width:480px;background:#ffffff;border-radius:18px;padding:32px" cellspacing="0" cellpadding="0">
+      <tr><td style="font:400 26px Georgia,serif;color:#13291d">Timar</td></tr>
+      <tr><td style="padding-top:20px;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#234232">Hello ${escapeHtml(name)},</td></tr>
+      ${lines.map((l) => `<tr><td style="padding-top:12px;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#234232">${escapeHtml(l)}</td></tr>`).join('')}
+      <tr><td style="padding-top:20px;font:14px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#5a6a5f">You can see it on your Timar dashboard.</td></tr>
+      <tr><td style="padding-top:24px;border-top:1px solid #cbd2bd;font:13px system-ui,-apple-system,Segoe UI,sans-serif;color:#5a6a5f">Timar, with Saltwater Marina, Rehri Goth, Karachi</td></tr>
+    </table>
+  </td></tr></table></body></html>`
+  try {
+    await t.sendMail({ from: config.mailFrom, to, subject, text, html })
+  } catch (e) {
+    console.error(`[mail] could not send "${subject}" to ${to}: ${e.message}`)
+  }
+}

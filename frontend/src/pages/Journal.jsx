@@ -44,7 +44,7 @@ function Problem({ error }) {
   const missing = error instanceof ApiError && error.status === 404
   return (
     <div className="container-x py-24">
-      <h1 className="font-display text-4xl">{missing ? 'We could not find that.' : 'Something went wrong.'}</h1>
+      <h1 className="font-display text-4xl">{missing ? 'We could not find that.' : 'This page could not be loaded.'}</h1>
       <p className="mt-3 text-ink-2">{missing ? 'It may have been taken down, or the link is wrong.' : error.message}</p>
       <Button to="/journal" className="mt-8" arrow>
         Back to the journal

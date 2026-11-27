@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit'
 import { ZodError } from 'zod'
 import { config } from './config.js'
 import { ApiError } from './lib/errors.js'
+import { label } from './lib/formErrors.js'
 import authRoutes from './routes/auth.js'
 import profileRoutes from './routes/profile.js'
 import { adminContent, publicContent } from './routes/content.js'
@@ -12,13 +13,16 @@ import uploadRoutes, { UPLOAD_DIR } from './routes/uploads.js'
 import adminRoutes from './routes/admin.js'
 import plotRoutes from './routes/plots.js'
 
+// the form field an issue belongs to: the last named key in its path, not an array index
+const fieldOf = (path) => [...path].reverse().find((k) => typeof k === 'string')
+
 export function createApp() {
   const app = express()
 
   app.set('trust proxy', 'loopback') // the Vite dev proxy and a production reverse proxy sit on loopback
   app.disable('x-powered-by')
   app.use(helmet())
-  app.use(express.json({ limit: '3mb' }))
+  app.use(express.json({ limit: '8mb' }))
   app.use(cookieParser())
 
   // The client calls /api through its own origin (Vite proxy in dev), so cookies stay first party.
@@ -51,18 +55,23 @@ export function createApp() {
   app.use('/api/uploads', uploadRoutes)
   app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: false }))
 
-  app.use('/api', (req, res) => res.status(404).json({ error: { message: 'Not found.', code: 'not_found' } }))
+  app.use('/api', (req, res) =>
+    res.status(404).json({ error: { message: `The server has no ${req.method} ${req.originalUrl.split('?')[0]}. The page may be out of date; reload it.`, code: 'not_found' } }),
+  )
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err instanceof ZodError) {
+      // the first problem in full, and the names of any other fields that need fixing
       const first = err.issues[0]
+      const others = [...new Set(err.issues.slice(1).map((i) => label(i.path)))].filter((n) => n !== label(first.path))
       return res.status(400).json({
         error: {
-          message: first.message,
+          message: others.length ? `${first.message} Also check: ${others.join(', ')}.` : first.message,
           code: 'invalid_input',
-          field: first.path.at(-1),
-          fields: Object.fromEntries(err.issues.map((i) => [i.path.at(-1), i.message])),
+          field: fieldOf(first.path),
+          // one message per form field (the first); a bad corner of an outline belongs to "boundary"
+          fields: Object.fromEntries(err.issues.toReversed().map((i) => [fieldOf(i.path), i.message])),
         },
       })
     }
@@ -71,17 +80,27 @@ export function createApp() {
       return res.status(err.status).json({ error: { message: err.message, code: err.code, field: err.field, ...err.details } })
     }
     if (err.status === 404 || err.statusCode === 404) {
-      return res.status(404).json({ error: { message: 'Not found.', code: 'not_found' } })
+      return res.status(404).json({ error: { message: 'That file or page does not exist.', code: 'not_found' } })
     }
     if (err.type === 'entity.too.large') {
-      return res.status(413).json({ error: { message: 'That upload is too large.', code: 'too_large' } })
+      return res.status(413).json({ error: { message: 'That upload is too large, even after shrinking. Try a different photo or a screenshot.', code: 'too_large' } })
     }
     if (err.type === 'entity.parse.failed') {
-      return res.status(400).json({ error: { message: 'Malformed request.', code: 'bad_json' } })
+      return res.status(400).json({ error: { message: 'The request could not be read, so nothing was saved. Reload the page and try again.', code: 'bad_json' } })
     }
-    // Database or mail failures: log, keep the message vague (SU: ask the user to try again shortly).
-    console.error(err)
-    res.status(500).json({ error: { message: 'Something went wrong on our side. Please try again shortly.', code: 'server_error' } })
+    // The database did not answer (Neon can take a few seconds to wake up): say so, it is worth a retry.
+    if (/timeout|terminated|ECONNREFUSED|ECONNRESET|ENOTFOUND/i.test(`${err.code} ${err.message}`)) {
+      console.error(err)
+      return res.status(503).json({
+        error: { message: 'The database is not answering right now, so nothing was saved. Wait a few seconds and try again.', code: 'db_unavailable' },
+      })
+    }
+    // Anything else: log it with a short code the user can pass on, and keep the details out of the reply.
+    const ref = `E-${Date.now().toString(36).slice(-6)}`
+    console.error(ref, err)
+    res.status(500).json({
+      error: { message: `Something went wrong on our side, so nothing was saved. Try again in a minute. If it keeps happening, tell Saltwater Marina the code ${ref}.`, code: 'server_error', ref },
+    })
   })
 
   return app

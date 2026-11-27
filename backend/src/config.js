@@ -25,6 +25,9 @@ export const config = {
   },
   mailFrom: env.MAIL_FROM || 'Timar <no-reply@timar.test>',
 
+  // Card payments in Stripe test mode. Empty: adopters pay by bank transfer or JazzCash only.
+  stripe: { secret: (env.STRIPE_SECRET_KEY || '').trim() },
+
   // Without a mail server, codes are returned in API responses so the client dev inbox can show them.
   // Never on in production.
   exposeDevCodes: !isProd && !env.SMTP_HOST,

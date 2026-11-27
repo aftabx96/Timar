@@ -10,6 +10,8 @@ import { useAuth } from '../../lib/auth'
 import { byPlot, useAdoptions } from '../../lib/adoptions'
 import { HealthPanel, ImpactPanel, PlotsTable } from '../../components/FeaturePanels'
 import { STAFF_DRIVES, TRIPS } from '../../lib/previewData'
+import { AdoptPage } from '../../components/Adopt'
+import PaymentConfirmed from '../../components/PaymentConfirmed'
 
 /*
   Company dashboard: the mangroves the company adopted and the plots they went into come from the
@@ -20,6 +22,7 @@ import { STAFF_DRIVES, TRIPS } from '../../lib/previewData'
 const NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'plots', label: 'Plots', glyph: 'portfolio' },
+  { key: 'adopt', label: 'Adopt mangroves', glyph: 'plots', short: 'Adopt' },
   { key: 'trips', label: 'Staff drives', glyph: 'trips', short: 'Drives', plan: 'Book a plantation drive for your team, priced per person.' },
 ]
 
@@ -30,7 +33,7 @@ export default function CompanyDashboard() {
   const [active, setActive] = useState('overview')
   const section = NAV.find((n) => n.key === active)
   const company = user.profile?.company || 'Your company'
-  const { adoptions, error } = useAdoptions()
+  const { adoptions, cards, error, reload } = useAdoptions()
 
   return (
     <DashboardShell
@@ -43,10 +46,13 @@ export default function CompanyDashboard() {
       {active === 'overview' ? (
         <Overview adoptions={adoptions} error={error} />
       ) : active === 'plots' ? (
-        <MyPlots who="Your company's" />
+        <MyPlots />
+      ) : active === 'adopt' ? (
+        <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
       ) : (
         <Upcoming section={section} />
       )}
+      <PaymentConfirmed adoptions={adoptions} reload={reload} onSee={() => setActive('plots')} />
     </DashboardShell>
   )
 }

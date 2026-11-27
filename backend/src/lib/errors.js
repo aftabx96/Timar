@@ -10,7 +10,7 @@ export class ApiError extends Error {
 }
 
 export const badRequest = (message, opts) => new ApiError(400, message, opts)
-export const unauthorized = (message = 'Please sign in.', opts) => new ApiError(401, message, { code: 'unauthorized', ...opts })
+export const unauthorized = (message = 'Sign in to do this.', opts) => new ApiError(401, message, { code: 'unauthorized', ...opts })
 export const forbidden = (message = 'You do not have access to this.', opts) => new ApiError(403, message, { code: 'forbidden', ...opts })
 export const conflict = (message, opts) => new ApiError(409, message, opts)
 export const tooMany = (message, opts) => new ApiError(429, message, { code: 'rate_limited', ...opts })

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, Logo, LogoMark } from './ui'
 import { useAuth } from '../lib/auth'
+import ProfilePage from './ProfilePage'
 
 const roleName = {
   visitor: 'Visitor',
@@ -41,6 +42,17 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  // the profile page opens over any dashboard section; picking a section closes it
+  const [profile, setProfile] = useState(false)
+  const go = (key) => {
+    setProfile(false)
+    onNavigate(key)
+  }
+  const openProfile = () => {
+    setMenu(false)
+    setProfile(true)
+    window.scrollTo({ top: 0 })
+  }
   const menuRef = useRef(null)
 
   useEffect(() => {
@@ -69,11 +81,11 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
         <nav className="mt-3 flex-1">
           <ul className="space-y-0.5">
             {nav.map((n) => {
-              const on = active === n.key
+              const on = !profile && active === n.key
               return (
                 <li key={n.key}>
                   <button
-                    onClick={() => onNavigate(n.key)}
+                    onClick={() => go(n.key)}
                     className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[0.92rem] transition-colors ${on ? 'text-paper' : 'text-ink-2 hover:text-ink'}`}
                   >
                     {on ? <motion.span layoutId="side-active" className="absolute inset-0 rounded-xl bg-ink" transition={{ type: 'spring', stiffness: 420, damping: 36 }} /> : null}
@@ -92,16 +104,21 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
         </nav>
         {/* who is signed in: an open row under a hairline, like the dashboard sections */}
         <div className="mt-6 shrink-0 border-t border-line px-2 pt-4">
-          <div className="flex items-center gap-3">
-            <Avatar name={user.name} src={user.profile?.photo} className="h-9 w-9 text-xs" />
+          <button onClick={openProfile} className="group flex w-full items-center gap-3 text-left" aria-current={profile ? 'page' : undefined}>
+            <Avatar name={user.name} src={user.profile?.photo} className={`h-9 w-9 text-xs ${profile ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper' : ''}`} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{user.name}</p>
+              <p className="truncate text-sm font-medium group-hover:underline">{user.name}</p>
               <p className="truncate text-xs text-muted">{user.email}</p>
             </div>
-          </div>
-          <button onClick={signOut} className="link-grow ml-12 mt-2 pb-0.5 text-sm text-ink-2 hover:text-rust">
-            Sign out
           </button>
+          <div className="ml-12 mt-2 flex gap-4">
+            <button onClick={openProfile} className="link-grow pb-0.5 text-sm text-ink-2 hover:text-ink">
+              Profile
+            </button>
+            <button onClick={signOut} className="link-grow pb-0.5 text-sm text-ink-2 hover:text-rust">
+              Sign out
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -132,6 +149,9 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
                         <p className="text-sm font-medium">{user.name}</p>
                         <p className="truncate text-xs text-muted">{user.role === 'visitor' && user.adopted > 0 ? 'Mangrove adopter' : roleName[user.role]}</p>
                       </div>
+                      <button onClick={openProfile} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-paper-2">
+                        Your profile
+                      </button>
                       <button onClick={() => navigate('/')} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-paper-2">
                         Public site
                       </button>
@@ -150,13 +170,13 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
           <div className="mb-8">
             <p className="font-mono text-xs text-muted lg:hidden">{today}</p>
             <h1 className="mt-1 font-display text-[clamp(1.9rem,3.6vw,2.6rem)] leading-[1.08]">
-              {title ?? (user.role === 'company' ? user.profile?.company || 'Company overview' : user.role === 'volunteer' ? 'Field work' : user.adopted > 0 ? 'Your mangroves' : 'Overview')}
+              {profile ? 'Your profile' : title ?? (user.role === 'company' ? user.profile?.company || 'Company overview' : user.role === 'volunteer' ? 'Field work' : user.adopted > 0 ? 'Your mangroves' : 'Overview')}
             </h1>
-            {subtitle ? <p className="mt-2 max-w-2xl text-ink-2">{subtitle}</p> : null}
+            {subtitle && !profile ? <p className="mt-2 max-w-2xl text-ink-2">{subtitle}</p> : null}
           </div>
           <AnimatePresence mode="wait">
-            <motion.div key={active} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-              {children}
+            <motion.div key={profile ? 'profile' : active} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
+              {profile ? <ProfilePage /> : children}
             </motion.div>
           </AnimatePresence>
         </main>
@@ -166,10 +186,10 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="flex">
           {nav.slice(0, 5).map((n) => {
-            const on = active === n.key
+            const on = !profile && active === n.key
             return (
               <li key={n.key} className="flex-1">
-                <button onClick={() => onNavigate(n.key)} className={`relative flex w-full flex-col items-center gap-1 py-2.5 text-[0.68rem] ${on ? 'text-ink' : 'text-muted'}`}>
+                <button onClick={() => go(n.key)} className={`relative flex w-full flex-col items-center gap-1 py-2.5 text-[0.68rem] ${on ? 'text-ink' : 'text-muted'}`}>
                   {on ? <motion.span layoutId="bottom-active" className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-ink" /> : null}
                   <Glyph name={n.glyph} className="h-5 w-5" />
                   {n.short || n.label}

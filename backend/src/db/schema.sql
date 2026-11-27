@@ -153,3 +153,17 @@ CREATE TABLE IF NOT EXISTS surveys (
   checked_at    timestamptz,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+
+-- A plot belongs to one adopter. Their later adoptions can be planted in the same plot, so the
+-- earlier "one adoption per plot" index is dropped; the API checks the plot's owner instead.
+DROP INDEX IF EXISTS adoptions_one_per_plot;
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS plot_note text;
+-- how a paid adoption was paid: 'transfer' (checked by staff) or 'card' (Stripe test mode)
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS paid_by text;
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS stripe_session text;      -- what staff told the adopter about where it was planted
+
+-- proof of payment an adopter sends after their bank or JazzCash transfer; staff check it
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS transaction_id text;
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS receipt text;         -- file name in the private receipts folder
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS proof_sent_at timestamptz;
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS rejected_note text;   -- why staff did not accept the last proof

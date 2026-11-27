@@ -91,7 +91,7 @@ test('sign up, wrong code, right code, then /me and profile setup', async () => 
   assert.equal(profile.body.user.role, 'visitor') // VLM: role changes only on approval
   assert.equal(profile.body.user.volunteerStatus, 'pending')
   assert.equal(profile.body.user.profile.area, 'Ibrahim Hyderi')
-  assert.equal(profile.body.user.profile.emergency, undefined) // kept on the application, not the public profile
+  assert.equal(profile.body.user.profile.emergency, '0321 7654321') // their own number, so they can edit it later
 
   const db = await getDb()
   const { rows } = await db.query(`SELECT status, area, emergency_phone FROM volunteer_applications WHERE user_id = $1`, [ok.body.user.id])

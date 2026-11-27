@@ -11,19 +11,19 @@ import { loginThrottle, requireAuth } from '../middleware/auth.js'
 
 const router = Router()
 const throttle = loginThrottle(config.login.maxFailures, config.login.lockSec)
-const BCRYPT_ROUNDS = 12
+export const BCRYPT_ROUNDS = 12
 
 /* ---------- input rules (SU-2) ---------- */
 
 const email = z.string().trim().toLowerCase().email('Enter an email address like name@example.com.').max(254)
-const password = z
+export const password = z
   .string()
   .min(8, 'Use at least 8 characters.')
   .max(128, 'Use 128 characters or fewer.')
   .regex(/[a-zA-Z]/, 'Mix letters and numbers.')
   .regex(/\d/, 'Mix letters and numbers.')
 const code = z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digit code.')
-const phone = z
+export const phone = z
   .string()
   .trim()
   .refine((v) => {

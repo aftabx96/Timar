@@ -8,6 +8,18 @@ Timar is the local name for the grey mangrove, *Avicennia marina*, the tree that
 
 This repository is the Final Year Project of **Aftab Ahmed Samoo** and **Haseeb Mudasir**, BS Computer Science, SZABIST University Karachi (2026).
 
+## Running it
+
+Open a terminal (CMD or PowerShell) in this folder and run:
+
+```
+npm run dev
+```
+
+This starts the backend on http://localhost:4000 and the website on http://localhost:5173 together. Open the website address, and press Ctrl+C in the terminal to stop both. The first run installs the packages. The backend reads `backend/.env` for the database and mail settings; without it, it uses a local test database.
+
+If it says port 4000 is already in use, an older backend is still running: close that terminal window and run the command again. After changing backend code, stop and start it again; the website reloads by itself.
+
 ## What is in this phase (FYP-I)
 
 | Area | What works now |

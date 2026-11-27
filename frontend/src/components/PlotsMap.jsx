@@ -32,7 +32,7 @@ export default function PlotsMap({ plots, selectedId, onSelect, className = 'h-[
 
   const placed = plots.filter((p) => p.lat !== null && p.lng !== null)
   const key = plots.map((p) => `${p.id}:${p.lat}:${p.lng}:${p.code}:${JSON.stringify(p.boundary)}`).join('|')
-  const outlined = plots.filter((p) => p.boundary?.length >= 3)
+  const outlined = plots.filter((p) => p.boundary?.length >= 4)
 
   // the map itself, built once
   useEffect(() => {
@@ -70,8 +70,14 @@ export default function PlotsMap({ plots, selectedId, onSelect, className = 'h-[
         .addTo(m)
         .on('click', () => select.current?.(p))
     })
-    const points = [...placed.map((p) => [p.lat, p.lng]), ...outlined.flatMap((p) => p.boundary)]
-    if (points.length) m.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 14 })
+    // open zoomed in on the site with the most plots (Kaderu Island today), not the whole coast;
+    // the other plots are a zoom out away
+    const count = {}
+    placed.forEach((p) => (count[p.site] = (count[p.site] ?? 0) + 1))
+    const main = Object.keys(count).sort((a, b) => count[b] - count[a])[0]
+    const near = placed.filter((p) => p.site === main)
+    const points = [...near.map((p) => [p.lat, p.lng]), ...near.flatMap((p) => p.boundary ?? [])]
+    if (points.length) m.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 17 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 

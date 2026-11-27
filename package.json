@@ -1,0 +1,9 @@
+{
+  "name": "timar",
+  "private": true,
+  "description": "Runs the Timar backend and frontend together for development",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "npm test --prefix backend"
+  }
+}

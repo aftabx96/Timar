@@ -20,6 +20,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 const SECTIONS = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
+  { key: 'payments', label: 'Payments', glyph: 'reports', short: 'Payments' },
   { key: 'adoptions', label: 'Adoptions', glyph: 'portfolio', short: 'Adoptions' },
   { key: 'volunteers', label: 'Volunteers', glyph: 'people', short: 'Volunteers' },
   { key: 'users', label: 'Users and roles', glyph: 'log', short: 'Users' },
@@ -35,6 +36,8 @@ const thisYear = (perMonth) =>
 export default function AdminDashboard() {
   const [active, setActive] = useState('overview')
   const [adoptionFilter, setAdoptionFilter] = useState('all')
+  const [plotFor, setPlotFor] = useState(null) // a paid adoption a new plot is being made for
+  const [notice, setNotice] = useState('')
   const [overview, setOverview] = useState(null)
   const [requests, setRequests] = useState(null)
   const [error, setError] = useState('')
@@ -56,20 +59,34 @@ export default function AdminDashboard() {
 
   const go = (key, filter) => {
     if (filter) setAdoptionFilter(filter)
+    setPlotFor(null)
+    setNotice('')
     setActive(key)
+  }
+  // from Adoptions to the plot form for one adoption, and back again once it is saved
+  const createPlotFor = (a) => {
+    go('plots')
+    setPlotFor(a)
+    window.scrollTo({ top: 0 })
+  }
+  const plotMade = (plot) => {
+    const a = plotFor
+    go('adoptions', 'planted')
+    setNotice(`Plot ${plot.code} was created and given to ${a.user.name} (${a.reference}, ${a.quantity.toLocaleString()} mangroves). They have been told.`)
+    load()
   }
 
   const openAlerts = ALERTS.filter((a) => a.status === 'open').length
-  const counts = { volunteers: requests?.length, adoptions: overview ? overview.pendingPayments + overview.needsPlot : 0 }
+  const counts = { volunteers: requests?.length, payments: overview?.proofsToCheck, adoptions: overview?.needsPlot }
   const nav = SECTIONS.map((s) => (counts[s.key] ? { ...s, count: counts[s.key] } : s))
   const section = nav.find((n) => n.key === active)
-  const todo = overview && requests ? requests.length + overview.pendingPayments + overview.needsPlot + SURVEYS.length + openAlerts : null
+  const todo = overview && requests ? requests.length + overview.proofsToCheck + overview.needsPlot + SURVEYS.length + openAlerts : null
 
   return (
     <DashboardShell
       nav={nav}
       active={active}
-      onNavigate={(k) => go(k, k === 'adoptions' ? 'all' : null)}
+      onNavigate={(k) => go(k, k === 'payments' ? 'proof' : k === 'adoptions' ? 'needs-plot' : null)}
       title={active === 'overview' ? undefined : section.label}
       subtitle={active !== 'overview' || todo === null ? null : todo ? `${todo} ${todo === 1 ? 'thing needs' : 'things need'} your attention.` : 'Nothing is waiting on you.'}
     >
@@ -80,8 +97,8 @@ export default function AdminDashboard() {
       ) : null}
       {active === 'overview' ? (
         <Overview overview={overview} requests={requests} onDecided={load} go={go} />
-      ) : active === 'adoptions' ? (
-        <AdoptionsManager key={adoptionFilter} start={adoptionFilter} onChanged={load} />
+      ) : active === 'payments' || active === 'adoptions' ? (
+        <AdoptionsManager key={`${active}-${adoptionFilter}`} mode={active} start={adoptionFilter} notice={notice} onChanged={load} onCreatePlot={createPlotFor} />
       ) : active === 'volunteers' ? (
         <VolunteerRequests requests={requests} onDecided={load} />
       ) : active === 'users' ? (
@@ -89,7 +106,7 @@ export default function AdminDashboard() {
       ) : active === 'content' ? (
         <ContentManager />
       ) : active === 'plots' ? (
-        <PlotsManager />
+        <PlotsManager key={plotFor?.id ?? 'plots'} forAdoption={plotFor} onForDone={plotMade} onForCancel={() => go('adoptions', 'needs-plot')} />
       ) : (
         <Upcoming section={section} />
       )}
@@ -123,7 +140,8 @@ function Overview({ overview, requests, onDecided, go }) {
         className="xl:col-span-2"
         items={[
           { n: requests.length, one: 'volunteer request to answer', many: 'volunteer requests to answer', action: () => go('volunteers') },
-          { n: o.pendingPayments, one: 'adoption waiting for payment', many: 'adoptions waiting for payment', action: () => go('adoptions', 'pending') },
+          { n: o.proofsToCheck, one: 'payment proof to check', many: 'payment proofs to check', action: () => go('payments', 'proof') },
+          { n: o.pendingPayments, one: 'adoption waiting for payment', many: 'adoptions waiting for payment', action: () => go('payments', 'pending') },
           { n: o.needsPlot, one: 'paid adoption without a plot', many: 'paid adoptions without a plot', action: () => go('adoptions', 'needs-plot') },
           { n: SURVEYS.length, one: 'survey waiting for your check', many: 'surveys waiting for your check' },
           { n: ALERTS.filter((a) => a.status === 'open').length, one: 'new satellite alert', many: 'new satellite alerts' },

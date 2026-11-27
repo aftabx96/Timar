@@ -4,6 +4,7 @@ import { Spinner } from './ui'
 import PlotsMap from './PlotsMap'
 import { formatDate } from '../lib/api'
 import { googleMapsUrl, useList } from '../lib/field'
+import { MIN_CORNERS, area, hectares } from '../lib/measure'
 
 /*
   The plots an adopter or company's paid mangroves went into (GET /api/me/plots): a satellite map
@@ -13,7 +14,7 @@ import { googleMapsUrl, useList } from '../lib/field'
 
 const dayYear = (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function MyPlots({ who = 'Your' }) {
+export default function MyPlots() {
   const { list: plots, error } = useList('/me/plots', 'plots')
   const [openId, setOpenId] = useState(null)
 
@@ -60,7 +61,7 @@ export default function MyPlots({ who = 'Your' }) {
                     </span>
                   </span>
                   <span className={`font-display text-xl transition-transform duration-300 group-hover:-translate-x-1 ${on ? 'text-ink' : 'text-ink-2'}`}>
-                    {p.mine.toLocaleString()}
+                    {p.seedlings.toLocaleString()}
                   </span>
                 </button>
               </li>
@@ -88,9 +89,9 @@ export default function MyPlots({ who = 'Your' }) {
 
         <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden border-y border-line bg-line sm:grid-cols-4">
           {[
-            [`${who} mangroves`, plot.mine.toLocaleString()],
-            ['In the whole plot', plot.seedlings.toLocaleString()],
+            ['Saplings planted', plot.seedlings.toLocaleString()],
             ['Planted', dayYear(plot.plantedOn)],
+            ['Plot area', plot.boundary?.length >= MIN_CORNERS ? hectares(area(plot.boundary)) : 'Not drawn yet'],
             ['Last checked', plot.surveys.length ? dayYear(plot.surveys.at(-1).dueOn) : 'First check due'],
           ].map(([k, v]) => (
             <div key={k} className="bg-paper py-4 pl-5 pr-4 first:pl-0 max-sm:odd:pl-0">

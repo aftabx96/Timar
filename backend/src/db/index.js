@@ -47,26 +47,53 @@ async function connectPg(url) {
   const { default: pg } = await import('pg')
   // keep DATE columns as 'YYYY-MM-DD' text; as a JS Date they become local midnight and shift a day in UTC
   pg.types.setTypeParser(1082, (v) => v)
-  const pool = new pg.Pool({ ...pgOptions(url), max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 })
+  // Neon's free tier sleeps when idle and can take several seconds to wake, so give it 20 s.
+  const pool = new pg.Pool({ ...pgOptions(url), max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 20_000, keepAlive: true })
   // Hosted databases close idle connections now and then. Without this handler that error would
   // crash the server; the pool simply opens a new connection on the next query.
   pool.on('error', (e) => console.warn(`[db] idle connection dropped: ${e.message}`))
+
+  // Opening a connection can fail while the database wakes up. Try up to 3 times before giving up.
+  // Only the connecting is retried, never a query, so nothing can be written twice.
+  const connect = async () => {
+    for (let i = 1; ; i++) {
+      try {
+        return await pool.connect()
+      } catch (e) {
+        if (i === 3 || !/timeout|terminated|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN/i.test(`${e.code} ${e.message}`)) throw e
+        console.warn(`[db] could not connect (${e.message}). Trying again (${i + 1} of 3).`)
+        await new Promise((r) => setTimeout(r, 500 * i))
+      }
+    }
+  }
+  const query = async (text, params) => {
+    const client = await connect()
+    try {
+      const out = await client.query(text, params)
+      client.release()
+      return out
+    } catch (e) {
+      client.release(e) // a broken connection is thrown away instead of going back to the pool
+      throw e
+    }
+  }
+
   return {
     driver: 'pg',
-    query: (text, params) => pool.query(text, params),
-    exec: (sql) => pool.query(sql),
+    query,
+    exec: (sql) => query(sql),
     async tx(fn) {
-      const client = await pool.connect()
+      const client = await connect()
       try {
         await client.query('BEGIN')
         const out = await fn((t, p) => client.query(t, p))
         await client.query('COMMIT')
+        client.release()
         return out
       } catch (e) {
-        await client.query('ROLLBACK')
+        await client.query('ROLLBACK').catch(() => {}) // the connection itself may be what broke
+        client.release(e)
         throw e
-      } finally {
-        client.release()
       }
     },
     close: () => pool.end(),

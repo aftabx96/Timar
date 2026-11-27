@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
+import { motion } from 'motion/react'
+import DashboardShell, { Panel, Stat, TextButton, Upcoming } from '../../components/DashboardShell'
 import { Button, Pill, Spinner } from '../../components/ui'
+import { AdoptPage, PRICE } from '../../components/Adopt'
 import { LatestDrive, WorthReading } from '../../components/JournalPanels'
 import MyPlots from '../../components/MyPlots'
 import { PHOTOS as FIELD, src } from '../../lib/fieldPhotos'
-import { STANDARD_DRIVE } from '../../lib/sites'
 import { formatDate } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { byPlot, plotSite, useAdoptions } from '../../lib/adoptions'
 import { BookedTrip, FeedPanel, HealthPanel, PhotoTimeline, ReportCutting, SurveyVisits, TripsPanel } from '../../components/FeaturePanels'
+import PaymentConfirmed from '../../components/PaymentConfirmed'
 
 /*
   Dashboard for public users. Everyone starts as a visitor; once they have paid for at least one
@@ -20,7 +21,7 @@ import { BookedTrip, FeedPanel, HealthPanel, PhotoTimeline, ReportCutting, Surve
 
 const VISITOR_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
-  { key: 'adopt', label: 'Adopt a mangrove', glyph: 'plots', short: 'Adopt', plan: 'Choose how many mangroves to adopt and pay online. Once paid, you can follow the plot they go into.' },
+  { key: 'adopt', label: 'Adopt a mangrove', glyph: 'plots', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Browse plantation drives and Mangrove Safaris, book seats and see joining details.' },
   { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
 ]
@@ -28,11 +29,10 @@ const VISITOR_NAV = [
 const ADOPTER_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'mangroves', label: 'My mangroves', glyph: 'plots', short: 'Mangroves' },
+  { key: 'adopt', label: 'Adopt more', glyph: 'portfolio', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Browse plantation drives and Mangrove Safaris, book seats and see joining details.' },
   { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
 ]
-
-const PRICE = STANDARD_DRIVE.saplingCost
 
 const STATUS = { paid: ['leaf', 'Paid'], pending: ['muted', 'Waiting for payment'], refunded: ['rust', 'Refunded'] }
 
@@ -44,8 +44,11 @@ export default function SponsorDashboard() {
   const nav = adopter ? ADOPTER_NAV : VISITOR_NAV
   const [active, setActive] = useState('overview')
   const section = nav.find((n) => n.key === active) ?? nav[0]
-  const { adoptions, error } = useAdoptions()
+  const { adoptions, cards, error, reload } = useAdoptions()
   const plots = adoptions ? byPlot(adoptions) : []
+  const waiting = adoptions?.filter((a) => a.status === 'pending').length ?? 0
+  // adopting lives in its own tab; the overview only links to it
+  const toAdopt = () => setActive('adopt')
 
   return (
     <DashboardShell
@@ -60,27 +63,32 @@ export default function SponsorDashboard() {
             ? plots.length
               ? `Your ${user.adopted} adopted mangroves are in ${plots.length === 1 ? 'plot' : 'plots'} ${joinPlots(plots.map((p) => p.plot))}.`
               : `You have adopted ${user.adopted} mangroves.`
-            : 'You have not adopted a mangrove yet. When you do, this page follows the plot it goes into.'
+            : waiting
+              ? `You have ${waiting === 1 ? 'an adoption' : `${waiting} adoptions`} waiting for payment. The details are under Adopt a mangrove.`
+              : 'You have not adopted a mangrove yet. When you do, this page follows the plot it goes into.'
       }
     >
       {section.key === 'overview' ? (
         adopter ? (
-          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} />
+          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} onAdopt={toAdopt} />
         ) : (
-          <VisitorOverview />
+          <VisitorOverview onAdopt={toAdopt} />
         )
       ) : section.key === 'mangroves' ? (
         <MyPlots />
+      ) : section.key === 'adopt' ? (
+        <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
       ) : (
         <Upcoming section={section} />
       )}
+      <PaymentConfirmed adoptions={adoptions} reload={reload} onSee={() => setActive('mangroves')} />
     </DashboardShell>
   )
 }
 
 /* ---------------------------------------------------------------- visitor */
 
-function VisitorOverview() {
+function VisitorOverview({ onAdopt }) {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
       <section className="relative overflow-hidden rounded-[22px] bg-ink text-paper xl:col-span-2">
@@ -100,17 +108,18 @@ function VisitorOverview() {
                 </li>
               ))}
             </ul>
+            <Button variant="light" className="mt-6" arrow onClick={onAdopt}>
+              Adopt a mangrove
+            </Button>
           </div>
         </div>
       </section>
 
-      <AdoptPanel title="Choose how many" meta="They go into the next plot opening for adoption." start={5} />
-
       <LatestDrive />
       <WorthReading className="xl:col-span-2" />
-
-      <TripsPanel title="Upcoming trips" meta="Book a seat on a drive or a Mangrove Safari" bookable limit={3} className="xl:col-span-2" />
       <ReportCutting />
+
+      <TripsPanel title="Upcoming trips" meta="Book a seat on a drive or a Mangrove Safari" bookable limit={3} className="xl:col-span-3" />
       <FeedPanel className="xl:col-span-3" />
     </div>
   )
@@ -118,7 +127,7 @@ function VisitorOverview() {
 
 /* ---------------------------------------------------------------- adopter */
 
-function AdopterOverview({ count, adoptions, plots, error }) {
+function AdopterOverview({ count, adoptions, plots, error, onAdopt }) {
   const paid = adoptions?.filter((a) => a.status === 'paid') ?? []
   const spent = paid.reduce((s, a) => s + a.amount, 0)
   const first = paid.at(-1)
@@ -160,10 +169,10 @@ function AdopterOverview({ count, adoptions, plots, error }) {
         {error ? <p className="text-sm text-rust">{error}</p> : null}
       </Panel>
 
-      <AdoptPanel title="Adopt more mangroves" meta="They go into the next plot opening for adoption." start={10} />
+      <LatestDrive dark />
 
       {/* every adoption, including ones still waiting for payment */}
-      <Panel className="xl:col-span-2" title="Your adoptions" meta="Newest first" pad={false}>
+      <Panel className="xl:col-span-3" title="Your adoptions" meta="Newest first" pad={false} action={<TextButton onClick={onAdopt}>Adopt more</TextButton>}>
         <div className="overflow-x-auto px-2 pb-3 sm:px-3">
           <table className="w-full min-w-[520px] text-sm">
             <thead>
@@ -192,7 +201,6 @@ function AdopterOverview({ count, adoptions, plots, error }) {
         </div>
       </Panel>
 
-      <LatestDrive dark />
 
       <PhotoTimeline plot={plots[0]?.plot} className="xl:col-span-2" />
       <BookedTrip />
@@ -203,40 +211,5 @@ function AdopterOverview({ count, adoptions, plots, error }) {
 
       <WorthReading className="xl:col-span-3" />
     </div>
-  )
-}
-
-/* ---------------------------------------------------------------- shared */
-
-function AdoptPanel({ title, meta, start }) {
-  const [qty, setQty] = useState(start)
-  const [asked, setAsked] = useState(false)
-  return (
-    <Panel title={title} meta={meta}>
-      <div className="flex items-center justify-between rounded-2xl bg-paper-2 p-2">
-        <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-12 w-12 rounded-xl bg-paper text-xl transition-transform active:scale-90" aria-label="Fewer">
-          −
-        </button>
-        <div className="text-center">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.p key={qty} initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: -16, opacity: 0 }} className="font-display text-4xl tabular-nums">
-              {qty}
-            </motion.p>
-          </AnimatePresence>
-          <p className="text-xs text-muted">{qty === 1 ? 'mangrove' : 'mangroves'}</p>
-        </div>
-        <button onClick={() => setQty((q) => Math.min(500, q + 1))} className="h-12 w-12 rounded-xl bg-paper text-xl transition-transform active:scale-90" aria-label="More">
-          +
-        </button>
-      </div>
-      <div className="mt-5 flex items-baseline justify-between text-sm">
-        <span className="text-muted">Rs. {PRICE} each</span>
-        <span className="font-display text-2xl">Rs. {(qty * PRICE).toLocaleString()}</span>
-      </div>
-      <Button className="mt-5 w-full" arrow onClick={() => setAsked(true)}>
-        Continue to payment
-      </Button>
-      {asked ? <p className="mt-3 text-xs leading-relaxed text-muted">Online payment is not switched on in this prototype yet.</p> : null}
-    </Panel>
   )
 }

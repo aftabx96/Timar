@@ -45,8 +45,8 @@ const DEMO = [
     company: { name: 'Indus Textiles Ltd', designation: 'CSR manager', industry: 'Manufacturing', size: '500+' },
     adoptions: [
       { quantity: 4000, plot: 'BU-003', status: 'paid', on: '2026-01-15' },
-      { quantity: 800, plot: 'KD-021', status: 'paid', on: '2026-03-08' },
-      { quantity: 1200, plot: 'KD-014', status: 'paid', on: '2026-04-10' },
+      { quantity: 800, plot: 'KD-031', status: 'paid', on: '2026-03-08' },
+      { quantity: 1200, plot: 'KR-009', status: 'paid', on: '2026-04-10' },
       { quantity: 1000, plot: 'KD-027', status: 'paid', on: '2026-10-05' },
     ],
   },
@@ -128,15 +128,21 @@ export async function seedDemoUsers() {
 */
 // Pins and outlines checked against the Esri World Imagery and Sentinel-2 maps: all on island land.
 const r6 = (n) => Math.round(n * 1e6) / 1e6
-// a rectangle around the pin, about 130 by 160 metres
-const box = (lat, lng) => [[lat + 0.0006, lng - 0.0008], [lat + 0.0006, lng + 0.0008], [lat - 0.0006, lng + 0.0008], [lat - 0.0006, lng - 0.0008]].map(([a, b]) => [r6(a), r6(b)])
+// a square around the pin, big enough for the seedlings at about 1.5 m apart (at least 20 m a side)
+const box = (lat, lng, seedlings) => {
+  const half = Math.max(20, Math.sqrt(seedlings * 2.25)) / 2
+  const dLat = half / 111320
+  const dLng = half / (111320 * Math.cos((lat * Math.PI) / 180))
+  return [[lat + dLat, lng - dLng], [lat + dLat, lng + dLng], [lat - dLat, lng + dLng], [lat - dLat, lng - dLng]].map(([a, b]) => [r6(a), r6(b)])
+}
+// each plot belongs to one adoption, so its seedlings are the saplings that adopter paid for
 const PLOTS = [
-  { code: 'KD-014', site: 'Kaderu Island', location: 'north shore', species: 'Avicennia marina', planted: '2026-04-14', seedlings: 1500, lat: 24.7824, lng: 67.2562, boundary: box(24.7824, 67.2562) },
-  { code: 'KD-021', site: 'Kaderu Island', location: 'east channel', species: 'Avicennia marina', planted: '2026-03-02', seedlings: 1000, lat: 24.7784, lng: 67.2595, boundary: box(24.7784, 67.2595) },
-  { code: 'KD-027', site: 'Kaderu Island', location: 'islet by the sand spit', species: 'Avicennia marina', planted: '2026-10-03', seedlings: 1000, lat: 24.7791, lng: 67.247, boundary: box(24.7791, 67.247) },
-  { code: 'KD-031', site: 'Kaderu Island', location: 'south creek', species: 'Rhizophora mucronata', planted: '2025-11-20', seedlings: 5000, lat: 24.7725, lng: 67.2616, boundary: box(24.7725, 67.2616) },
-  { code: 'BU-003', site: 'Buddo Island', location: 'inner flat', species: 'Avicennia marina', planted: '2026-01-15', seedlings: 4000, lat: 24.7286, lng: 67.2072, boundary: box(24.7286, 67.2072) },
-  { code: 'KR-009', site: 'Kairi Creek', location: 'creek mouth', species: 'Avicennia marina', planted: '2025-12-08', seedlings: 2500, lat: null, lng: null },
+  { code: 'KD-014', site: 'Kaderu Island', location: 'north shore', species: 'Avicennia marina', planted: '2026-04-14', seedlings: 25, lat: 24.7824, lng: 67.2562, boundary: box(24.7824, 67.2562, 25) },
+  { code: 'KD-021', site: 'Kaderu Island', location: 'east channel', species: 'Avicennia marina', planted: '2026-03-02', seedlings: 15, lat: 24.7784, lng: 67.2595, boundary: box(24.7784, 67.2595, 15) },
+  { code: 'KD-027', site: 'Kaderu Island', location: 'islet by the sand spit', species: 'Avicennia marina', planted: '2026-10-03', seedlings: 1000, lat: 24.7791, lng: 67.247, boundary: box(24.7791, 67.247, 1000) },
+  { code: 'KD-031', site: 'Kaderu Island', location: 'south creek', species: 'Rhizophora mucronata', planted: '2025-11-20', seedlings: 800, lat: 24.7725, lng: 67.2616, boundary: box(24.7725, 67.2616, 800) },
+  { code: 'BU-003', site: 'Buddo Island', location: 'inner flat', species: 'Avicennia marina', planted: '2026-01-15', seedlings: 4000, lat: 24.7286, lng: 67.2072, boundary: box(24.7286, 67.2072, 4000) },
+  { code: 'KR-009', site: 'Kairi Creek', location: 'creek mouth', species: 'Avicennia marina', planted: '2025-12-08', seedlings: 1200, lat: null, lng: null },
 ]
 
 const TRIPS = [

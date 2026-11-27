@@ -14,7 +14,9 @@ export const publicContent = Router()
 export const adminContent = Router()
 adminContent.use(requireAuth, requireRole('admin', 'coordinator'))
 
-const notFound = () => new ApiError(404, 'Not found.', { code: 'not_found' })
+const notFound = (message) => new ApiError(404, message, { code: 'not_found' })
+const DRIVE_GONE = 'There is no field drive with that number. It may have been deleted; reload the page to see the current list.'
+const ARTICLE_GONE = 'There is no article at that address. It may have been unpublished or deleted.'
 
 /* ---------- shared rules ---------- */
 
@@ -130,10 +132,10 @@ publicContent.get(
   '/drives/:id',
   handle(async (req, res) => {
     const id = idParam.safeParse(req.params.id)
-    if (!id.success) throw notFound()
+    if (!id.success) throw notFound(DRIVE_GONE)
     const db = await getDb()
     const { rows } = await db.query('SELECT * FROM drives WHERE id = $1 AND published', [id.data])
-    if (!rows[0]) throw notFound()
+    if (!rows[0]) throw notFound(DRIVE_GONE)
     res.json({ drive: driveOut(rows[0]) })
   }),
 )
@@ -156,7 +158,7 @@ publicContent.get(
   handle(async (req, res) => {
     const db = await getDb()
     const { rows } = await db.query('SELECT * FROM articles WHERE lower(slug) = lower($1) AND published', [req.params.slug])
-    if (!rows[0]) throw notFound()
+    if (!rows[0]) throw notFound(ARTICLE_GONE)
     res.json({ article: articleOut(rows[0]) })
   }),
 )
@@ -207,7 +209,7 @@ adminContent.put(
   '/drives/:id',
   handle(async (req, res) => {
     const id = idParam.safeParse(req.params.id)
-    if (!id.success) throw notFound()
+    if (!id.success) throw notFound(DRIVE_GONE)
     const d = driveBody.parse(req.body)
     const db = await getDb()
     const drive = await db.tx(async (q) => {
@@ -217,7 +219,7 @@ adminContent.put(
          WHERE id = $12 RETURNING *`,
         [...driveParams(d), id.data],
       )
-      if (!rows[0]) throw notFound()
+      if (!rows[0]) throw notFound(DRIVE_GONE)
       return rows[0]
     })
     res.json({ drive: driveOut(drive) })
@@ -228,11 +230,11 @@ adminContent.delete(
   '/drives/:id',
   handle(async (req, res) => {
     const id = idParam.safeParse(req.params.id)
-    if (!id.success) throw notFound()
+    if (!id.success) throw notFound(DRIVE_GONE)
     const db = await getDb()
     await db.tx(async (q) => {
       const { rows } = await q('DELETE FROM drives WHERE id = $1 RETURNING id', [id.data])
-      if (!rows[0]) throw notFound()
+      if (!rows[0]) throw notFound(DRIVE_GONE)
     })
     res.status(204).end()
   }),
@@ -271,12 +273,12 @@ adminContent.put(
   '/articles/:id',
   handle(async (req, res) => {
     const id = idParam.safeParse(req.params.id)
-    if (!id.success) throw notFound()
+    if (!id.success) throw notFound(ARTICLE_GONE)
     const a = articleBody.parse(req.body)
     const db = await getDb()
     const article = await db.tx(async (q) => {
       const current = (await q('SELECT slug FROM articles WHERE id = $1', [id.data])).rows[0]
-      if (!current) throw notFound()
+      if (!current) throw notFound(ARTICLE_GONE)
       const slug = a.slug ? await uniqueSlug(q, a.slug, id.data) : current.slug
       const { rows } = await q(
         `UPDATE articles SET slug = $1, kind = $2, title = $3, summary = $4, body = $5, cover = $6, published = $7,
@@ -294,11 +296,11 @@ adminContent.delete(
   '/articles/:id',
   handle(async (req, res) => {
     const id = idParam.safeParse(req.params.id)
-    if (!id.success) throw notFound()
+    if (!id.success) throw notFound(ARTICLE_GONE)
     const db = await getDb()
     await db.tx(async (q) => {
       const { rows } = await q('DELETE FROM articles WHERE id = $1 RETURNING id', [id.data])
-      if (!rows[0]) throw notFound()
+      if (!rows[0]) throw notFound(ARTICLE_GONE)
     })
     res.status(204).end()
   }),

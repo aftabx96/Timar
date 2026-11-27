@@ -4,7 +4,7 @@ export function publicUser(u) {
     u.role === 'company'
       ? { company: u.company_name, designation: u.designation, industry: u.industry, size: u.company_size }
       : u.role === 'volunteer' || u.volunteer_area
-        ? { area: u.volunteer_area, days: u.volunteer_days ?? [], boat: u.volunteer_boat }
+        ? { area: u.volunteer_area, days: u.volunteer_days ?? [], boat: u.volunteer_boat, emergency: u.volunteer_emergency }
         : { city: u.city, interests: u.interests }
   return {
     id: u.id,
@@ -32,6 +32,7 @@ export async function loadUser(q, id) {
   const { rows } = await q(
     `SELECT u.*,
        v.status AS volunteer_status, v.area AS volunteer_area, v.days AS volunteer_days, v.boat AS volunteer_boat,
+       v.emergency_phone AS volunteer_emergency,
        (SELECT COALESCE(sum(quantity), 0) FROM adoptions a WHERE a.user_id = u.id AND a.status = 'paid') AS adopted
      FROM users u
      LEFT JOIN LATERAL (

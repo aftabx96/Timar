@@ -11,10 +11,28 @@ import { requireAuth, requireRole } from '../middleware/auth.js'
 
 const router = Router()
 const staff = [requireAuth, requireRole('admin', 'coordinator')]
-const notFound = () => new ApiError(404, 'Not found.', { code: 'not_found' })
+const notFound = () => new ApiError(404, 'There is no plot with that number. It may have been deleted; reload the page to see the current list.', { code: 'not_found' })
 const idParam = z.coerce.number().int().positive()
 
 export const PLOT_CODE = /^[A-Z]{2}-\d{3}$/
+
+// Each site's letters in a plot code. A new plot gets the next number on its site: KD-031 is the
+// highest on Kaderu Island, so the next one is KD-032. Staff never type the code.
+export const SITE_LETTERS = {
+  'Kaderu Island': 'KD',
+  'Buddo Island': 'BU',
+  'Kairi Creek': 'KR',
+  'Rehri Goth': 'RG',
+  'Ibrahim Hyderi': 'IH',
+  'Keti Bandar': 'KB',
+}
+const lettersOf = (site) => SITE_LETTERS[site] ?? site.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase().padEnd(2, 'X')
+
+async function nextCode(q, site) {
+  const letters = lettersOf(site)
+  const { rows } = await q(`SELECT COALESCE(max(substring(code from 4)::int), 0) + 1 AS n FROM plots WHERE code ~ $1`, [`^${letters}-[0-9]{3}$`])
+  return `${letters}-${String(rows[0].n).padStart(3, '0')}`
+}
 
 const body = z.object({
   code: z.string().trim().toUpperCase().regex(PLOT_CODE, 'Use a plot code like KD-014.'),
@@ -25,19 +43,20 @@ const body = z.object({
   seedlings: z.coerce.number().int().min(0).max(1_000_000),
   lat: z.coerce.number().min(-90).max(90).nullable().optional(),
   lng: z.coerce.number().min(-180).max(180).nullable().optional(),
-  // the outline drawn on the map: at least a triangle, each point a [lat, lng] pair
+  // the outline drawn on the map: at least four corners, each a [lat, lng] pair
   boundary: z
     .array(z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]))
-    .min(3, 'Draw at least three points for the outline.')
+    .min(4, 'Draw at least four corners for the outline.')
     .max(100, 'Use at most 100 points for the outline.')
     .nullable()
     .optional(),
 })
 
-// each plot with its latest survey and how many mangroves people have adopted in it
+// each plot with its latest survey and the one adopter it belongs to (they may have several adoptions in it)
 const LIST = `
   SELECT p.*, s.status AS survey_status, s.due_on AS survey_due,
-    (SELECT COALESCE(sum(quantity), 0) FROM adoptions a WHERE a.plot_code = p.code AND a.status = 'paid') AS adopted
+    (SELECT CASE WHEN u.role = 'company' AND u.company_name <> '' THEN u.company_name ELSE u.full_name END
+     FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.plot_code = p.code LIMIT 1) AS adopter
   FROM plots p
   LEFT JOIN LATERAL (
     SELECT status, due_on FROM surveys WHERE plot_id = p.id AND status <> 'assigned' ORDER BY due_on DESC LIMIT 1
@@ -56,7 +75,7 @@ export const plotOut = (r) => ({
   lat: r.lat,
   lng: r.lng,
   boundary: r.boundary ?? null,
-  adopted: Number(r.adopted ?? 0),
+  adopter: r.adopter ?? null,
   lastSurvey: r.survey_due ? String(r.survey_due).slice(0, 10) : null,
   status: STATUS[r.survey_status] ?? 'new',
 })
@@ -104,7 +123,18 @@ router.get(
   }),
 )
 
-// one plot for staff: who adopted mangroves in it and every survey with its stake photos
+// The code a new plot on a site would get, shown in the form before saving.
+router.get(
+  '/admin/plots/next-code',
+  ...staff,
+  handle(async (req, res) => {
+    const site = z.string().trim().min(2).max(80).parse(req.query.site ?? '')
+    const db = await getDb()
+    res.json({ code: await nextCode(db.query, site) })
+  }),
+)
+
+// one plot for staff: the adoption it was given to and every survey with its stake photos
 router.get(
   '/admin/plots/:id',
   ...staff,
@@ -160,23 +190,33 @@ const taken = (e) => {
   throw e
 }
 
+// Adds a plot. Its code is worked out here from the site, so any code sent along is ignored.
 router.post(
   '/admin/plots',
   ...staff,
   handle(async (req, res) => {
-    const p = body.parse(req.body)
+    const p = body.omit({ code: true }).parse(req.body)
     const db = await getDb()
-    const { rows } = await db
-      .query(
-        `INSERT INTO plots (code, site, location, species, planted_on, seedlings, lat, lng, boundary)
-         VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, $9::jsonb) RETURNING id`,
-        params(p),
-      )
-      .catch(taken)
-    const plot = (await db.query(`${LIST} WHERE p.id = $1`, [rows[0].id])).rows[0]
+    const id = await db.tx(async (q) => {
+      // two staff adding a plot on the same site at once: the second one simply takes the next number
+      for (let tries = 0; ; tries++) {
+        const code = await nextCode(q, p.site)
+        const taken = (await q('SELECT 1 FROM plots WHERE code = $1', [code])).rows[0]
+        if (!taken || tries === 5) {
+          const { rows } = await q(
+            `INSERT INTO plots (code, site, location, species, planted_on, seedlings, lat, lng, boundary)
+             VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, $9::jsonb) RETURNING id`,
+            params({ ...p, code }),
+          )
+          return rows[0].id
+        }
+      }
+    })
+    const plot = (await db.query(`${LIST} WHERE p.id = $1`, [id])).rows[0]
     res.status(201).json({ plot: plotOut(plot) })
   }),
 )
+
 
 router.put(
   '/admin/plots/:id',

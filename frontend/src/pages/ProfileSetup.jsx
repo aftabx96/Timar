@@ -4,6 +4,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, Button, Field, Logo } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { PHOTOS, src } from '../lib/fieldPhotos'
+import { readImage } from '../lib/api'
+import { AREAS, BOAT, DAYS, INDUSTRIES, INTERESTS, SIZES } from '../lib/profileOptions'
+import { ChipGroup, Toggle } from '../components/FormBits'
 
 const ROLES = [
   {
@@ -29,11 +32,6 @@ const ROLES = [
   },
 ]
 
-const AREAS = ['Rehri Goth', 'Kaderu Island', 'Buddo Island', 'Kairi Creek', 'Ibrahim Hyderi', 'Keti Bandar']
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const INTERESTS = ['Adopting mangroves', 'Trips', 'Awareness articles', 'Reporting cutting', 'Community posts']
-const INDUSTRIES = ['Manufacturing', 'Banking and finance', 'Telecom', 'Energy', 'Retail', 'Education', 'Other']
-const SIZES = ['1 to 50', '51 to 200', '201 to 500', '500+']
 const STEPS = ['How you will use Timar', 'A few details', 'Photo and updates', 'Check and finish']
 
 const ease = [0.22, 1, 0.36, 1]
@@ -46,6 +44,7 @@ export default function ProfileSetup() {
   const [busy, setBusy] = useState(false)
   const [touched, setTouched] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [photoError, setPhotoError] = useState('')
   const [data, setData] = useState({
     role: '',
     city: 'Karachi',
@@ -118,13 +117,16 @@ export default function ProfileSetup() {
     }
   }
 
-  const onPhoto = (e) => {
+  // any size of photo: the browser shrinks it to a small square-ish avatar before it is saved
+  const onPhoto = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 2 * 1024 * 1024) return alert('Please use an image under 2 MB.')
-    const reader = new FileReader()
-    reader.onload = () => set('photo', reader.result)
-    reader.readAsDataURL(file)
+    try {
+      set('photo', await readImage(file, { maxSide: 512 }))
+      setPhotoError('')
+    } catch (err) {
+      setPhotoError(err.message)
+    }
   }
 
   return (
@@ -252,7 +254,7 @@ export default function ProfileSetup() {
                         <ChipGroup label="Days you are usually free" options={DAYS} value={data.days} onToggle={(v) => toggleIn('days', v)} error={touched && errors.days} mono />
                         <ChipGroup
                           label="Have you been out on a boat in the creeks before?"
-                          options={['Yes', 'No', 'A few times']}
+                          options={BOAT}
                           value={data.boat ? [data.boat] : []}
                           onToggle={(v) => set('boat', v)}
                         />
@@ -301,6 +303,11 @@ export default function ProfileSetup() {
                     </div>
                   </div>
 
+                  {photoError ? (
+                    <p className="mt-3 text-sm text-rust" role="alert">
+                      {photoError}
+                    </p>
+                  ) : null}
                   <div className="mt-8">
                     <label htmlFor="bio" className="mb-1.5 block text-sm font-medium">
                       A line about you
@@ -411,57 +418,6 @@ function Heading({ title, sub }) {
       <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] leading-[1.08]">{title}</h1>
       <p className="mt-3 max-w-lg leading-relaxed text-ink-2">{sub}</p>
     </div>
-  )
-}
-
-function ChipGroup({ label, options, value, onToggle, error, mono = false }) {
-  return (
-    <fieldset className="mb-6">
-      <legend className="mb-2.5 text-sm font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => {
-          const on = value.includes(o)
-          return (
-            <motion.button
-              type="button"
-              key={o}
-              onClick={() => onToggle(o)}
-              whileTap={{ scale: 0.94 }}
-              aria-pressed={on}
-              className={`relative overflow-hidden rounded-full px-4 py-2 text-sm ring-1 ring-inset transition-colors duration-200 ${mono ? 'font-mono' : ''} ${
-                on ? 'text-paper ring-ink' : 'text-ink-2 ring-line hover:ring-ink/50'
-              }`}
-            >
-              <motion.span className="absolute inset-0 bg-ink" initial={false} animate={{ y: on ? '0%' : '101%' }} transition={{ duration: 0.3, ease }} />
-              <span className="relative">{o}</span>
-            </motion.button>
-          )
-        })}
-      </div>
-      {error ? <p className="mt-2 text-[0.8rem] text-rust">{error}</p> : null}
-    </fieldset>
-  )
-}
-
-function Toggle({ label, on, onChange }) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-sm">
-      <span className="text-ink-2">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        onClick={() => onChange(!on)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300 ${on ? 'bg-leaf' : 'bg-paper-3'}`}
-      >
-        <motion.span
-          className="absolute top-1 h-5 w-5 rounded-full bg-paper shadow"
-          initial={false}
-          animate={{ left: on ? 24 : 4 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-        />
-      </button>
-    </label>
   )
 }
 

@@ -1,3 +1,4 @@
+import { fallbackMessage, unreachable } from './api'
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 /*
@@ -27,14 +28,14 @@ async function api(method, path, body) {
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new AuthError('Could not reach Timar. Check your connection and try again.', { code: 'network' })
+    throw new AuthError(unreachable(), { code: 'network' })
   }
   if (res.status === 204) return null
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     const e = data.error ?? {}
     if (e.devCode) mailDevCode(body?.email, e.devCode, 'verify')
-    throw new AuthError(e.message || 'Something went wrong. Please try again.', {
+    throw new AuthError(e.message || fallbackMessage(res.status), {
       field: e.code === 'unverified' ? 'unverified' : e.field,
       code: e.code,
       status: res.status,
@@ -141,6 +142,15 @@ export function AuthProvider({ children }) {
   }, [])
 
   // body: { role, bio, photo, notify, details } as expected by PUT /api/me/profile
+  // fetch the user again, for example after a payment is confirmed and they become an adopter
+  const refreshUser = useCallback(async () => {
+    try {
+      setUser((await api('GET', '/auth/me')).user)
+    } catch {
+      /* keep what we have; the next page load tries again */
+    }
+  }, [])
+
   const completeProfile = useCallback(async (body) => {
     const { user } = await api('PUT', '/me/profile', body)
     setUser(user)
@@ -155,8 +165,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, ready, signup, verifySignup, requestLoginCode, verifyLoginCode, loginWithPassword, completeProfile, logout }),
-    [user, ready, signup, verifySignup, requestLoginCode, verifyLoginCode, loginWithPassword, completeProfile, logout],
+    () => ({ user, setUser, refreshUser, ready, signup, verifySignup, requestLoginCode, verifyLoginCode, loginWithPassword, completeProfile, logout }),
+    [user, ready, refreshUser, signup, verifySignup, requestLoginCode, verifyLoginCode, loginWithPassword, completeProfile, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

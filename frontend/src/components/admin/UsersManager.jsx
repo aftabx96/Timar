@@ -3,6 +3,7 @@ import { Panel } from '../DashboardShell'
 import { Avatar, Pill, Spinner } from '../ui'
 import { api, formatDate } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { useConfirm } from '../ConfirmDialog'
 
 /*
   Admin: every account, with search and a role filter. Admins can change a person's role;
@@ -44,8 +45,24 @@ export default function UsersManager({ onChanged }) {
     )
   }, [users, search, role])
 
+  const [dialog, confirm] = useConfirm()
+
   const changeRole = async (u, next) => {
-    if (!window.confirm(`Change ${u.name} from ${roleName[u.role]} to ${roleName[next]}?`)) return
+    const ok = await confirm({
+      title: `Make ${u.name} ${/^[aeiou]/i.test(roleName[next]) ? 'an' : 'a'} ${roleName[next].toLowerCase()}?`,
+      body:
+        next === 'admin'
+          ? 'Admins can see everyone, mark payments, change roles and edit all content. Only do this for Saltwater Marina staff.'
+          : `${u.name} will see the ${roleName[next].toLowerCase()} dashboard the next time they open Timar.`,
+      details: [
+        ['Email', u.email],
+        ['Now', roleName[u.role]],
+        ['After', roleName[next]],
+      ],
+      yes: 'Change role',
+      tone: next === 'admin' ? 'danger' : 'default',
+    })
+    if (!ok) return
     setError('')
     try {
       await api('PUT', `/admin/users/${u.id}/role`, { role: next })
@@ -138,6 +155,7 @@ export default function UsersManager({ onChanged }) {
           </ul>
         )}
       </Panel>
+      {dialog}
     </div>
   )
 }

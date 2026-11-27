@@ -11,6 +11,7 @@ dist-ssr/
 # local data the backend creates
 backend/.data/
 backend/uploads/
+backend/receipts/
 
 # logs and OS files
 *.log

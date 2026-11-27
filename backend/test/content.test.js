@@ -198,7 +198,7 @@ test('admin marks an adoption paid, assigns its plot and changes roles', async (
 
   // paid: counts towards the adopter and the overview, and now needs a plot
   assert.equal((await admin('POST', `/api/admin/adoptions/${waiting.id}/paid`)).status, 204)
-  assert.equal((await admin('POST', `/api/admin/adoptions/${waiting.id}/paid`)).status, 404)
+  assert.equal((await admin('POST', `/api/admin/adoptions/${waiting.id}/paid`)).status, 409) // already paid
   assert.equal((await sponsor('GET', '/api/auth/me')).body.user.adopted, 50)
   const after = (await admin('GET', '/api/admin/overview')).body
   assert.equal(after.pendingPayments, 0)
@@ -208,9 +208,18 @@ test('admin marks an adoption paid, assigns its plot and changes roles', async (
   assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kaderu' })).status, 400)
   // a code that looks right but is not a plot in the registry
   assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-099' })).status, 400)
-  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-027' })).status, 204)
+  // every seeded plot already belongs to someone; one plot goes to one adopter only
+  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: 'kd-027' })).status, 409)
+  const free = { site: 'Kaderu Island', location: 'west bank', species: 'Avicennia marina', plantedOn: '2026-11-20', seedlings: 10 }
+  const made = await admin('POST', '/api/admin/plots', free)
+  assert.equal(made.status, 201)
+  const code = made.body.plot.code // numbered by the server, like KD-032
+  assert.match(code, /^KD-\d{3}$/)
+  assert.equal((await admin('PUT', `/api/admin/adoptions/${waiting.id}/plot`, { plot: code.toLowerCase() })).status, 200)
   const planted = (await sponsor('GET', '/api/me/adoptions')).body.adoptions.find((a) => a.id === waiting.id)
-  assert.equal(planted.plot, 'KD-027')
+  assert.equal(planted.plot, code)
+  const plot = (await admin('GET', '/api/plots')).body.plots.find((p) => p.code === code)
+  assert.equal(plot.adopter, 'Ayesha Siddiqui')
 
   // roles
   const users = (await admin('GET', '/api/admin/users')).body.users

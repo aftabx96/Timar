@@ -6,11 +6,16 @@ import { api, formatDate } from '../../lib/api'
 import { PLOT_STATUS, googleMapsUrl, usePlots } from '../../lib/field'
 import PlotsMap from '../PlotsMap'
 import PlotPickerMap from '../PlotPickerMap'
+import { useConfirm } from '../ConfirmDialog'
 
 /*
   Admin: the plot registry. A satellite map of the plots, the list, and a detail view per plot with
   its adopters and surveys. Staff add plots after a drive, fix their details, and delete a plot that
   was added by mistake (only while nothing points at it yet).
+  forAdoption: opened from Adoptions to make a new plot for one paid adoption. The form starts with
+  its seedlings, and saving gives the plot to that adoption.
+  Plot codes are given by the server from the site (KD-032 on Kaderu Island and so on); the form
+  only shows the code the new plot will get.
 */
 
 const SITES = ['Kaderu Island', 'Buddo Island', 'Kairi Creek', 'Rehri Goth', 'Ibrahim Hyderi', 'Keti Bandar']
@@ -18,10 +23,9 @@ const SPECIES = ['Avicennia marina', 'Rhizophora mucronata', 'Ceriops tagal', 'A
 
 const empty = { code: '', site: SITES[0], location: '', species: SPECIES[0], plantedOn: '', seedlings: '', lat: '', lng: '', boundary: null }
 const dayYear = (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
-
-export default function PlotsManager() {
+export default function PlotsManager({ forAdoption, onForDone, onForCancel }) {
   const { list: plots, error, reload } = usePlots()
-  const [editing, setEditing] = useState(null) // null, 'new' or a plot
+  const [editing, setEditing] = useState(forAdoption ? 'new' : null) // null, 'new' or a plot
   const [openId, setOpenId] = useState(null) // the plot shown in detail
 
   const total = plots?.reduce((n, p) => n + p.seedlings, 0) ?? 0
@@ -40,15 +44,22 @@ export default function PlotsManager() {
       {error ? <p className="text-sm text-rust">{error}</p> : null}
 
       <AnimatePresence initial={false}>
-        {editing ? (
+        {/* a plot made for an adoption waits for the list, so its suggested code is really free */}
+        {editing && (!forAdoption || plots) ? (
           <motion.div key="form" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
             <PlotForm
               plot={editing === 'new' ? null : editing}
-              onDone={() => {
+              plots={plots ?? []}
+              forAdoption={editing === 'new' ? forAdoption : null}
+              onDone={(made) => {
                 setEditing(null)
                 reload()
+                if (forAdoption && made) onForDone?.(made)
               }}
-              onCancel={() => setEditing(null)}
+              onCancel={() => {
+                setEditing(null)
+                if (forAdoption) onForCancel?.()
+              }}
             />
           </motion.div>
         ) : null}
@@ -80,7 +91,7 @@ export default function PlotsManager() {
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="text-left">
-                  {['Plot', 'Location', 'Species', 'Planted', 'Seedlings', 'Adopted', 'Last survey', ''].map((h) => (
+                  {['Plot', 'Location', 'Species', 'Planted', 'Seedlings', 'Given to', 'Last survey', ''].map((h) => (
                     <th key={h} className="eyebrow pb-3 pr-3 pt-5 font-normal">
                       {h}
                     </th>
@@ -102,7 +113,7 @@ export default function PlotsManager() {
                     <td className="py-3.5 pr-3 italic text-ink-2">{p.species}</td>
                     <td className="py-3.5 pr-3 text-ink-2">{dayYear(p.plantedOn)}</td>
                     <td className="py-3.5 pr-3 tabular-nums">{p.seedlings.toLocaleString()}</td>
-                    <td className="py-3.5 pr-3 tabular-nums text-ink-2">{p.adopted ? p.adopted.toLocaleString() : 'None yet'}</td>
+                    <td className="py-3.5 pr-3 text-ink-2">{p.adopter ?? 'Free'}</td>
                     <td className="py-3.5 pr-3">
                       {p.lastSurvey ? <span className="block text-ink-2">{dayYear(p.lastSurvey)}</span> : null}
                       <Pill tone={PLOT_STATUS[p.status][0]}>{PLOT_STATUS[p.status][1]}</Pill>
@@ -125,11 +136,32 @@ export default function PlotsManager() {
 
 /* ---------------------------------------------------------------- add or edit */
 
-function PlotForm({ plot, onDone, onCancel }) {
-  const [data, setData] = useState(plot ? { ...plot, lat: plot.lat ?? '', lng: plot.lng ?? '', seedlings: String(plot.seedlings) } : empty)
+function PlotForm({ plot, plots, forAdoption, onDone, onCancel }) {
+  const [data, setData] = useState(() =>
+    plot
+      ? { ...plot, lat: plot.lat ?? '', lng: plot.lng ?? '', seedlings: String(plot.seedlings) }
+      : forAdoption
+        ? { ...empty, seedlings: String(forAdoption.quantity), plantedOn: new Date().toISOString().slice(0, 10) }
+        : empty,
+  )
+  const [note, setNote] = useState('')
+  // a new plot: the code it will get on the chosen site, asked from the server
+  const [nextCode, setNextCode] = useState('')
+  useEffect(() => {
+    if (plot) return
+    let current = true
+    setNextCode('')
+    api('GET', `/admin/plots/next-code?site=${encodeURIComponent(data.site)}`)
+      .then((r) => current && setNextCode(r.code))
+      .catch(() => current && setNextCode(''))
+    return () => {
+      current = false
+    }
+  }, [plot, data.site, plots.length])
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [dialog, confirm] = useConfirm()
 
   const set = (k) => (e) => setData((d) => ({ ...d, [k]: e.target.value }))
 
@@ -139,20 +171,39 @@ function PlotForm({ plot, onDone, onCancel }) {
     setErrors({})
     setMessage('')
     const body = { ...data, lat: data.lat === '' ? null : data.lat, lng: data.lng === '' ? null : data.lng }
+    let made = null
     try {
       if (plot) await api('PUT', `/admin/plots/${plot.id}`, body)
-      else await api('POST', '/admin/plots', body)
-      onDone()
+      else made = (await api('POST', '/admin/plots', body)).plot
     } catch (err) {
       setErrors(err.fields ?? {})
       setMessage(err.message)
-    } finally {
       setBusy(false)
+      return
     }
+    // made for an adoption: give it the new plot straight away, and the adopter is told
+    if (made && forAdoption) {
+      try {
+        await api('PUT', `/admin/adoptions/${forAdoption.id}/plot`, { plot: made.code, note })
+      } catch (err) {
+        setMessage(`Plot ${made.code} was saved, but could not be given to ${forAdoption.reference}: ${err.message} Choose it under Adoptions instead.`)
+        setBusy(false)
+        return
+      }
+    }
+    setBusy(false)
+    onDone(made)
   }
 
   const remove = async () => {
-    if (!window.confirm(`Delete plot ${plot.code}? This cannot be undone.`)) return
+    const ok = await confirm({
+      title: `Delete plot ${plot.code}?`,
+      body: 'The plot, its pin and its outline are removed for good. Plots with adoptions or surveys cannot be deleted.',
+      yes: 'Delete plot',
+      no: 'Keep it',
+      tone: 'danger',
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await api('DELETE', `/admin/plots/${plot.id}`)
@@ -166,12 +217,44 @@ function PlotForm({ plot, onDone, onCancel }) {
   const select = 'h-12 w-full rounded-xl border border-line bg-white/70 px-3 text-[0.95rem] outline-none focus:border-ink'
 
   return (
-    <Panel title={plot ? `Edit plot ${plot.code}` : 'Add a plot'} meta="The plot code starts with the site letters, like KD for Kaderu Island.">
+    <Panel
+      title={plot ? `Edit plot ${plot.code}` : forAdoption ? `New plot for ${forAdoption.user.name}` : 'Add a plot'}
+      meta="The plot code is given from the site, like KD-032 for a new plot on Kaderu Island."
+    >
+      {forAdoption ? (
+        <div className="mb-6 rounded-2xl bg-tide-pale px-4 py-3 text-sm">
+          <p>
+            For <span className="font-medium">{forAdoption.user.name}</span>, adoption <span className="font-mono">{forAdoption.reference}</span>,{' '}
+            {forAdoption.quantity.toLocaleString()} mangroves. When you save, this plot is theirs and they get an email and a notice on their dashboard.
+          </p>
+          <label className="mt-3 block">
+            <span className="mb-1 block text-xs text-ink-2">Note to the adopter (optional)</span>
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              placeholder="For example: planted on the 5 December drive, near the channel mouth"
+              className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-ink"
+            />
+          </label>
+        </div>
+      ) : null}
       <form onSubmit={save} className="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Plot code" value={data.code} onChange={set('code')} placeholder="KD-032" error={errors.code} touched required />
+        {/* the code is never typed: the server numbers plots by site */}
+        <div className="pb-[1.375rem]">
+          <p className="mb-1.5 text-sm font-medium">Plot code</p>
+          <p className="flex h-12 items-center rounded-xl border border-dashed border-line bg-paper-2/60 px-4 font-mono text-[0.95rem]">
+            {plot ? plot.code : nextCode || '...'}
+          </p>
+          <p className="pt-1 text-[0.8rem] text-muted">{plot ? 'Plot codes do not change.' : 'Set from the site, the next free number.'}</p>
+        </div>
         <div className="pb-[1.375rem]">
           <label className="mb-1.5 block text-sm font-medium">Site</label>
-          <select value={data.site} onChange={set('site')} className={select}>
+          <select
+            value={data.site}
+            onChange={set('site')}
+            className={select}
+          >
             {(SITES.includes(data.site) ? SITES : [data.site, ...SITES]).map((s) => (
               <option key={s}>{s}</option>
             ))}
@@ -198,7 +281,7 @@ function PlotForm({ plot, onDone, onCancel }) {
 
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
           <Button type="submit" loading={busy}>
-            {plot ? 'Save changes' : 'Add plot'}
+            {plot ? 'Save changes' : forAdoption ? `Add plot and give it to ${forAdoption.user.name.split(' ')[0]}` : 'Add plot'}
           </Button>
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
@@ -211,6 +294,7 @@ function PlotForm({ plot, onDone, onCancel }) {
           {message ? <p className="w-full text-sm text-rust">{message}</p> : null}
         </div>
       </form>
+      {dialog}
     </Panel>
   )
 }
@@ -245,7 +329,6 @@ function PlotDetail({ id, onClose, onEdit }) {
   }
 
   const { plot, adoptions, surveys } = data
-  const people = new Set(adoptions.map((a) => a.email)).size
 
   return (
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border-t border-line pt-6">
@@ -277,7 +360,7 @@ function PlotDetail({ id, onClose, onEdit }) {
         {[
           ['Planted', dayYear(plot.plantedOn)],
           ['Seedlings', plot.seedlings.toLocaleString()],
-          ['Adopted', `${plot.adopted.toLocaleString()} by ${people} ${people === 1 ? 'adopter' : 'adopters'}`],
+          ['Given to', plot.adopter ?? 'Free'],
           ['Last survey', plot.lastSurvey ? dayYear(plot.lastSurvey) : 'None yet'],
         ].map(([k, v]) => (
           <div key={k} className="bg-paper py-4 pl-5 pr-4 first:pl-0 max-sm:odd:pl-0">
@@ -289,9 +372,9 @@ function PlotDetail({ id, onClose, onEdit }) {
 
       <div className="mt-8 grid gap-10 xl:grid-cols-[1fr_1.6fr]">
         <div>
-          <h3 className="font-medium">Adopters</h3>
+          <h3 className="font-medium">Adopter</h3>
           {adoptions.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">Nobody has adopted mangroves in this plot yet.</p>
+            <p className="mt-3 text-sm text-muted">This plot is free. Give it to a paid adoption under Adoptions.</p>
           ) : (
             <ul className="mt-3 divide-y divide-line border-y border-line">
               {adoptions.map((a) => (
