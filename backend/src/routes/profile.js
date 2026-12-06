@@ -7,9 +7,10 @@ import { loadUser } from '../lib/users.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { RECEIPT_DIR, imageData, saveImage } from './uploads.js'
 import { BCRYPT_ROUNDS, password, phone } from './auth.js'
-import { cardsOff, cardsOn, createCheckout, getCheckout } from '../lib/stripe.js'
+import { cardsOff, cardsOn, createCheckout, getCheckout, returnTo } from '../lib/stripe.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
 import { config } from '../config.js'
+import { notifyStaff } from '../lib/notify.js'
 
 const router = Router()
 
@@ -121,6 +122,7 @@ router.put(
         )
         if (!updated.rows.length) {
           await q('INSERT INTO volunteer_applications (user_id, area, days, boat, emergency_phone) VALUES ($1, $2, $3, $4, $5)', [req.user.id, ...fields])
+          await notifyStaff(q, { title: 'New volunteer request', body: `${req.user.name} asked to volunteer near ${d.area}.`, link: 'volunteers' })
         }
       }
 
@@ -236,6 +238,17 @@ router.put(
 
 /* ---------- adoptions (SRS 4.9) ---------- */
 
+// What someone sends after paying by bank or JazzCash, for an adoption or a trip booking.
+export const proofBody = z.object({
+  transactionId: z
+    .string()
+    .trim()
+    .min(4, 'Enter the transaction ID from your bank or JazzCash message. It is usually 8 to 20 letters and numbers.')
+    .max(40, 'That transaction ID is too long. Copy only the ID, not the whole message.')
+    .regex(/^[A-Za-z0-9\-/ ]+$/, 'A transaction ID has only letters, numbers and dashes. Copy only the ID, not the whole message.'),
+  receipt: imageData.or(z.undefined()).refine((v) => v !== undefined, 'Attach a screenshot of the payment receipt from your bank or JazzCash app.'),
+})
+
 export const PRICE = 300 // rupees per mangrove
 
 // the code an adopter writes on their bank or JazzCash transfer, so staff can match the payment
@@ -316,17 +329,7 @@ router.put(
   '/adoptions/:id/proof',
   requireAuth,
   handle(async (req, res) => {
-    const { transactionId, receipt } = z
-      .object({
-        transactionId: z
-          .string()
-          .trim()
-          .min(4, 'Enter the transaction ID from your bank or JazzCash message. It is usually 8 to 20 letters and numbers.')
-          .max(40, 'That transaction ID is too long. Copy only the ID, not the whole message.')
-          .regex(/^[A-Za-z0-9\-/ ]+$/, 'A transaction ID has only letters, numbers and dashes. Copy only the ID, not the whole message.'),
-        receipt: imageData.or(z.undefined()).refine((v) => v !== undefined, 'Attach a screenshot of the payment receipt from your bank or JazzCash app.'),
-      })
-      .parse(req.body)
+    const { transactionId, receipt } = proofBody.parse(req.body)
     const id = adoptionId(req)
     const db = await getDb()
     const a = (await db.query('SELECT status FROM adoptions WHERE id = $1 AND user_id = $2', [id, req.user.id])).rows[0]
@@ -338,18 +341,12 @@ router.put(
        WHERE id = $1 RETURNING *`,
       [id, transactionId.toUpperCase(), file],
     )
+    await notifyStaff(db.query, { title: `Payment proof for ${reference(id)}`, body: `${req.user.name} sent transaction ${transactionId.toUpperCase()} for Rs. ${rows[0].amount_pkr.toLocaleString('en-US')}.`, link: 'payments' })
     res.json({ adoption: adoptionOut(rows[0]) })
   }),
 )
 
 /* ---------- paying by card (Stripe test mode) ---------- */
-
-// Where Stripe sends the adopter back to: the website they came from when it is ours, else the
-// configured one. Never an address taken blindly from the request.
-const returnTo = (req) => {
-  const origin = req.get('origin') ?? ''
-  return /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/.test(origin) || origin === config.clientOrigin ? origin : config.clientOrigin
-}
 
 // Starts a Stripe Checkout for one of the adopter's unpaid adoptions and returns its page address.
 router.post(
@@ -362,7 +359,14 @@ router.post(
     const a = (await db.query('SELECT * FROM adoptions WHERE id = $1 AND user_id = $2', [id, req.user.id])).rows[0]
     if (!a) throw noAdoption()
     if (a.status !== 'pending') throw new ApiError(409, `${reference(id)} is already ${a.status}, so there is nothing to pay.`, { code: 'not_pending' })
-    const session = await createCheckout({ adoption: a, reference: reference(id), email: req.user.email, returnTo: returnTo(req) })
+    const session = await createCheckout({
+      name: `Adopt ${a.quantity} ${a.quantity === 1 ? 'mangrove' : 'mangroves'} (${reference(id)})`,
+      amountPkr: a.amount_pkr,
+      metadata: { adoption_id: String(id), user_id: String(a.user_id), reference: reference(id) },
+      email: req.user.email,
+      returnTo: returnTo(req),
+      back: `adoption=${id}`,
+    })
     await db.query('UPDATE adoptions SET stripe_session = $2 WHERE id = $1', [id, session.id])
     res.json({ url: session.url })
   }),
@@ -375,7 +379,7 @@ router.post(
   requireAuth,
   handle(async (req, res) => {
     if (!cardsOn()) throw cardsOff()
-    const { session: sessionId } = z.object({ session: z.string().trim().regex(/^cs_test_[A-Za-z0-9]+$/, 'That is not a Stripe test checkout.') }).parse(req.body)
+    const { session: sessionId } = z.object({ session: z.string().trim().regex(/^cs_test_[A-Za-z0-9]+$/, 'That card payment could not be found. Please try paying again.') }).parse(req.body)
     const id = adoptionId(req)
     const db = await getDb()
     const a = (await db.query('SELECT * FROM adoptions WHERE id = $1 AND user_id = $2', [id, req.user.id])).rows[0]
@@ -406,7 +410,7 @@ router.post(
         subject: `Payment confirmed: ${reference(id)}`,
         lines: [
           `Your card payment of Rs. ${a.amount_pkr.toLocaleString('en-US')} for ${reference(id)} went through. Your ${a.quantity} ${a.quantity === 1 ? 'mangrove is' : 'mangroves are'} adopted.`,
-          'This was a Stripe test payment, so no real money was taken. We will tell you which plot they are planted in.',
+          'We will tell you which plot they are planted in.',
         ],
       })
     }

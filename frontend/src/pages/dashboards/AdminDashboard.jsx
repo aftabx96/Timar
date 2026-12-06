@@ -7,9 +7,12 @@ import ContentManager from '../../components/admin/ContentManager'
 import AdoptionsManager from '../../components/admin/AdoptionsManager'
 import UsersManager from '../../components/admin/UsersManager'
 import PlotsManager from '../../components/admin/PlotsManager'
-import { AlertsPanel, AuditPanel, HealthPanel, PlotsTable, ReportsPanel, SurveyQueue, TripsPanel } from '../../components/FeaturePanels'
-import { ALERTS, SURVEYS, TRIPS } from '../../lib/previewData'
+import { AlertsPanel, AuditPanel, HealthPanel, PlotsTable, ReportsPanel } from '../../components/FeaturePanels'
+import { ALERTS } from '../../lib/previewData'
 import { api, formatDate } from '../../lib/api'
+import { UpcomingTrips } from '../../components/Trips'
+import TripsManager from '../../components/admin/TripsManager'
+import SurveysManager, { SurveysToCheck } from '../../components/admin/SurveysManager'
 
 /*
   Saltwater Marina admin. Adoptions, volunteers, users, content and the top numbers come from the
@@ -26,7 +29,8 @@ const SECTIONS = [
   { key: 'users', label: 'Users and roles', glyph: 'log', short: 'Users' },
   { key: 'content', label: 'Content', glyph: 'learn' },
   { key: 'plots', label: 'Plots', glyph: 'plots' },
-  { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Create trips, set capacity and fees, mark attendance on the day.' },
+  { key: 'trips', label: 'Trips', glyph: 'trips' },
+  { key: 'surveys', label: 'Surveys', glyph: 'photos' },
 ]
 
 // January up to this month, with 0 for months that have nothing
@@ -77,10 +81,10 @@ export default function AdminDashboard() {
   }
 
   const openAlerts = ALERTS.filter((a) => a.status === 'open').length
-  const counts = { volunteers: requests?.length, payments: overview?.proofsToCheck, adoptions: overview?.needsPlot }
+  const counts = { volunteers: requests?.length, payments: overview?.proofsToCheck, adoptions: overview?.needsPlot, surveys: overview ? overview.surveysToCheck + overview.surveyRequests : 0 }
   const nav = SECTIONS.map((s) => (counts[s.key] ? { ...s, count: counts[s.key] } : s))
   const section = nav.find((n) => n.key === active)
-  const todo = overview && requests ? requests.length + overview.proofsToCheck + overview.needsPlot + SURVEYS.length + openAlerts : null
+  const todo = overview && requests ? requests.length + overview.proofsToCheck + overview.needsPlot + overview.surveysToCheck + overview.surveyRequests + openAlerts : null
 
   return (
     <DashboardShell
@@ -105,6 +109,10 @@ export default function AdminDashboard() {
         <UsersManager onChanged={load} />
       ) : active === 'content' ? (
         <ContentManager />
+      ) : active === 'surveys' ? (
+        <SurveysManager onChanged={load} />
+      ) : active === 'trips' ? (
+        <TripsManager />
       ) : active === 'plots' ? (
         <PlotsManager key={plotFor?.id ?? 'plots'} forAdoption={plotFor} onForDone={plotMade} onForCancel={() => go('adoptions', 'needs-plot')} />
       ) : (
@@ -132,8 +140,8 @@ function Overview({ overview, requests, onDecided, go }) {
       <Stat label="Volunteers" value={o.volunteers} note={`${o.pendingVolunteers} asking to join`} />
       <Stat label="Accounts" value={o.users} note={`${o.newUsers} new this month`} />
       <Stat label="Plots" value={o.plots} note={`${o.seedlings.toLocaleString()} seedlings mapped`} />
-      <Stat label="Surveys to check" value={SURVEYS.length} note="Stake photos waiting" tone={SURVEYS.length ? 'rust' : undefined} />
-      <Stat label="Trips this month" value={TRIPS.filter((t) => t.date.slice(0, 7) === '2026-11').length} note={`${TRIPS.reduce((n, t) => n + t.booked, 0)} seats booked`} />
+      <Stat label="Surveys to check" value={o.surveysToCheck} note={o.surveysOverdue ? `${o.surveysOverdue} late with volunteers` : 'Stake photos waiting'} tone={o.surveysToCheck ? 'rust' : undefined} />
+      <Stat label="Trips this month" value={o.tripsThisMonth} note={`${o.seatsComing.toLocaleString()} seats booked ahead`} />
       <Stat label="Satellite alerts" value={ALERTS.filter((a) => a.status !== 'cleared').length} note="Open or being checked" />
 
       <Attention
@@ -143,7 +151,9 @@ function Overview({ overview, requests, onDecided, go }) {
           { n: o.proofsToCheck, one: 'payment proof to check', many: 'payment proofs to check', action: () => go('payments', 'proof') },
           { n: o.pendingPayments, one: 'adoption waiting for payment', many: 'adoptions waiting for payment', action: () => go('payments', 'pending') },
           { n: o.needsPlot, one: 'paid adoption without a plot', many: 'paid adoptions without a plot', action: () => go('adoptions', 'needs-plot') },
-          { n: SURVEYS.length, one: 'survey waiting for your check', many: 'surveys waiting for your check' },
+          { n: o.surveyRequests, one: 'survey request from an adopter', many: 'survey requests from adopters', action: () => go('surveys') },
+          { n: o.surveysToCheck, one: 'survey waiting for your check', many: 'surveys waiting for your check', action: () => go('surveys') },
+          { n: o.surveysOverdue, one: 'survey late with a volunteer', many: 'surveys late with volunteers', action: () => go('surveys') },
           { n: ALERTS.filter((a) => a.status === 'open').length, one: 'new satellite alert', many: 'new satellite alerts' },
           { n: o.drafts, one: 'unpublished draft in Content', many: 'unpublished drafts in Content', action: () => go('content') },
         ]}
@@ -161,8 +171,8 @@ function Overview({ overview, requests, onDecided, go }) {
         <p className="mt-3 text-xs text-muted">See and manage every account in Users and roles.</p>
       </Panel>
 
-      <SurveyQueue className="xl:col-span-4" />
-      <TripsPanel className="xl:col-span-2" />
+      <SurveysToCheck onOpen={() => go('surveys')} className="xl:col-span-2" />
+      <UpcomingTrips meta="Seats booked on the next trips" onOpen={() => go('trips')} className="xl:col-span-2" />
       <AlertsPanel className="xl:col-span-2" />
       <HealthPanel className="xl:col-span-2" />
       <ReportsPanel className="xl:col-span-2" />

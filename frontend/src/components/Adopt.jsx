@@ -6,6 +6,7 @@ import { api, formatDate, readImage } from '../lib/api'
 import { STANDARD_DRIVE } from '../lib/sites'
 import { CONFIRM_TIME, PAY_TO } from '../lib/payment'
 import { useConfirm } from './ConfirmDialog'
+import PayChoice from './PayChoice'
 
 /*
   Adopting mangroves. The adopter picks how many and places the adoption; it then waits for
@@ -93,7 +94,7 @@ export function AdoptPanel({ title = 'Choose how many', meta = 'Each adoption ge
       <Button className="mt-5 w-full" arrow loading={busy} disabled={n < 1} onClick={place}>
         Adopt {n.toLocaleString()} {n === 1 ? 'mangrove' : 'mangroves'}
       </Button>
-      <p className="mt-3 text-xs leading-relaxed text-muted">You pay by bank transfer or JazzCash on the next step. Nothing is charged here.</p>
+      <p className="mt-3 text-xs leading-relaxed text-muted">Next you choose how to pay: by card, or by bank transfer or JazzCash. Nothing is charged here.</p>
       {error ? <p className="mt-2 text-sm text-rust">{error}</p> : null}
       {dialog}
     </Panel>
@@ -156,12 +157,15 @@ export function AdoptPage({ adoptions, reload, cards }) {
 function PaymentCard({ a, fresh, onCancelled, cards }) {
   const [busy, setBusy] = useState(false)
   const [paying, setPaying] = useState(false)
+  // card unless cards are off, or they already sent proof of a transfer
+  const [method, setMethod] = useState(cards && !a.proof.sentAt ? 'card' : 'transfer')
+  const byCard = cards && method === 'card'
 
   // off to Stripe's checkout page; Stripe sends the adopter back to the dashboard afterwards
   const payByCard = async () => {
     const ok = await confirm({
       title: `Pay ${rs(a.amount)} by card?`,
-      body: 'You go to Stripe\'s secure checkout page and come back here when it is done. This is Stripe test mode: use the card 4242 4242 4242 4242 with any future date and any CVC. No real money is taken.',
+      body: 'You go to Stripe\'s secure checkout page and come back here when it is done.',
       details: [
         ['Adoption', a.reference],
         ['Mangroves', a.quantity.toLocaleString()],
@@ -226,38 +230,41 @@ function PaymentCard({ a, fresh, onCancelled, cards }) {
         </div>
       </div>
 
-      {cards ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink px-5 py-4 text-paper">
+      {cards ? <PayChoice value={method} onChange={setMethod} name={`pay-${a.id}`} /> : null}
+
+      {byCard ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink px-5 py-4 text-paper">
           <div>
-            <p className="font-medium">Pay by card</p>
-            <p className="mt-0.5 text-sm text-paper/75">Done in a minute on Stripe's secure page. Test mode: card 4242 4242 4242 4242, no real money.</p>
+            <p className="font-medium">Pay {rs(a.amount)} by card</p>
+            <p className="mt-0.5 text-sm text-paper/75">On Stripe's secure payment page. Confirmed as soon as it goes through.</p>
           </div>
           <Button variant="light" loading={paying} onClick={payByCard} arrow>
             Pay {rs(a.amount)}
           </Button>
         </div>
-      ) : null}
-      {cards ? <p className="mt-5 text-sm font-medium">Or pay by bank transfer or JazzCash</p> : null}
-
-      <div className={`${cards ? 'mt-2' : 'mt-5'} grid gap-px overflow-hidden border-y border-line bg-line md:grid-cols-2`}>
-        {PAY_TO.map((p) => (
-          <dl key={p.way} className="bg-paper py-4 md:pr-5 md:[&+dl]:pl-5">
-            <p className="mb-2 font-medium">{p.way}</p>
-            {p.rows.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 py-0.5 text-sm">
-                <dt className="text-muted">{k}</dt>
-                <dd className="text-right font-mono text-[0.82rem]">{v}</dd>
-              </div>
+      ) : (
+        <>
+          <div className="mt-5 grid gap-px overflow-hidden border-y border-line bg-line md:grid-cols-2">
+            {PAY_TO.map((p) => (
+              <dl key={p.way} className="bg-paper py-4 md:pr-5 md:[&+dl]:pl-5">
+                <p className="mb-2 font-medium">{p.way}</p>
+                {p.rows.map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 py-0.5 text-sm">
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="text-right font-mono text-[0.82rem]">{v}</dd>
+                  </div>
+                ))}
+              </dl>
             ))}
-          </dl>
-        ))}
-      </div>
+          </div>
 
-      <p className="mt-4 text-sm text-ink-2">
-        Write <span className="font-mono">{a.reference}</span> in the transfer note, then send your proof below.
-      </p>
+          <p className="mt-4 text-sm text-ink-2">
+            Write <span className="font-mono">{a.reference}</span> in the transfer note, then send your proof below.
+          </p>
 
-      <Proof a={a} onSent={onCancelled} />
+          <Proof a={a} onSent={onCancelled} />
+        </>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
         <div className="flex items-center gap-3">
@@ -275,10 +282,12 @@ function PaymentCard({ a, fresh, onCancelled, cards }) {
 
 // After paying: the transaction ID and an optional receipt screenshot. Once sent, it shows what was
 // sent until staff accept it (the adoption becomes paid) or turn it down with a reason.
-function Proof({ a, onSent }) {
-  const sent = a.proof.sentAt
+// kind: 'adoptions' or 'bookings', the API path the proof goes to
+export function Proof({ a, onSent, kind = 'adoptions' }) {
+  const proof = a.proof ?? {} // older data may have no proof details yet
+  const sent = proof.sentAt
   const [editing, setEditing] = useState(false)
-  const [tid, setTid] = useState(a.proof.transactionId ?? '')
+  const [tid, setTid] = useState(proof.transactionId ?? '')
   const [file, setFile] = useState(null)
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
@@ -313,7 +322,7 @@ function Proof({ a, onSent }) {
     setErrors({})
     try {
       const receipt = await readImage(file).catch((err) => Promise.reject(Object.assign(err, { fields: { receipt: err.message } })))
-      await api('PUT', `/me/adoptions/${a.id}/proof`, { transactionId: id, receipt })
+      await api('PUT', `/me/${kind}/${a.id}/proof`, { transactionId: id, receipt })
       setEditing(false)
       setFile(null)
       await onSent()
@@ -329,12 +338,12 @@ function Proof({ a, onSent }) {
       <div className="mt-5 rounded-2xl bg-paper-2 p-4 sm:p-5">
         <p className="font-medium">Proof sent {formatDate(sent, { day: 'numeric', month: 'short' })}</p>
         <p className="mt-1 text-sm text-ink-2">
-          Transaction ID <span className="font-mono">{a.proof.transactionId}</span>
-          {a.proof.hasReceipt ? (
+          Transaction ID <span className="font-mono">{proof.transactionId}</span>
+          {proof.hasReceipt ? (
             <>
               {' '}
               ·{' '}
-              <a href={`/api/me/adoptions/${a.id}/receipt`} target="_blank" rel="noreferrer" className="link-grow pb-0.5 font-medium">
+              <a href={`/api/me/${kind}/${a.id}/receipt`} target="_blank" rel="noreferrer" className="link-grow pb-0.5 font-medium">
                 Your receipt
               </a>
             </>
@@ -352,11 +361,11 @@ function Proof({ a, onSent }) {
 
   return (
     <form onSubmit={send} className="mt-5 rounded-2xl bg-paper-2 p-4 sm:p-5" noValidate>
-      {a.proof.rejectedNote ? (
+      {proof.rejectedNote ? (
         <div className="mb-4 border-l-2 border-rust pl-3 text-sm">
           <p className="font-medium text-rust">Your last proof was not accepted</p>
           <p className="mt-0.5 text-ink-2">
-            {a.proof.rejectedNote} Check the transfer and send the proof again.
+            {proof.rejectedNote} Check the transfer and send the proof again.
           </p>
         </div>
       ) : null}

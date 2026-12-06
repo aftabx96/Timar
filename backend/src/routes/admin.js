@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js'
 import { adoptionOut as ownAdoption, reference } from './profile.js'
 import { RECEIPT_DIR } from './uploads.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
+import { notify } from '../lib/notify.js'
 
 /*
   Admin dashboard data: overview numbers, volunteer requests, adoptions and users.
@@ -46,7 +47,13 @@ router.get(
          (SELECT count(*) FROM users WHERE created_at >= date_trunc('month', now())) AS new_users,
          (SELECT count(*) FROM drives WHERE NOT published) + (SELECT count(*) FROM articles WHERE NOT published) AS drafts,
          (SELECT count(*) FROM plots) AS plots,
-         (SELECT COALESCE(sum(seedlings), 0) FROM plots) AS seedlings`,
+         (SELECT COALESCE(sum(seedlings), 0) FROM plots) AS seedlings,
+         (SELECT count(*) FROM surveys WHERE status = 'submitted') AS surveys_to_check,
+         (SELECT count(*) FROM surveys WHERE status = 'requested') AS survey_requests,
+         (SELECT count(*) FROM surveys WHERE status IN ('assigned', 'returned') AND due_on < CURRENT_DATE) AS surveys_overdue,
+         (SELECT count(*) FROM trips WHERE status <> 'cancelled' AND date_trunc('month', trip_date) = date_trunc('month', CURRENT_DATE)) AS trips_month,
+         (SELECT COALESCE(sum(b.seats), 0) FROM trip_bookings b JOIN trips t ON t.id = b.trip_id
+            WHERE b.status <> 'cancelled' AND t.trip_date >= CURRENT_DATE) AS seats_coming`,
     )
     // saplings planted and sign ups per month this year
     const saplings = await db.query(
@@ -74,6 +81,11 @@ router.get(
       drafts: n.drafts,
       plots: n.plots,
       seedlings: n.seedlings,
+      surveysToCheck: n.surveys_to_check,
+      surveyRequests: n.survey_requests,
+      surveysOverdue: n.surveys_overdue,
+      tripsThisMonth: n.trips_month,
+      seatsComing: n.seats_coming,
       saplingsByMonth: perMonth(saplings),
       signupsByMonth: perMonth(signups),
     })
@@ -122,6 +134,14 @@ router.post(
       if (!rows[0]) throw notFound('That request was already handled or does not exist.')
       // staff and company accounts keep their role; a visitor becomes a volunteer
       if (status === 'approved') await q(`UPDATE users SET role = 'volunteer' WHERE id = $1 AND role = 'visitor'`, [rows[0].user_id])
+      await notify(q, rows[0].user_id, {
+        title: status === 'approved' ? 'You are a Timar volunteer' : 'About your volunteer request',
+        body:
+          status === 'approved'
+            ? 'Saltwater Marina approved your request. Photo surveys and drives will appear on your dashboard.'
+            : 'Saltwater Marina cannot take on more volunteers right now. You can still join trips and adopt mangroves.',
+        link: status === 'approved' ? 'surveys' : '',
+      })
     })
     res.status(204).end()
   }),
@@ -140,7 +160,7 @@ const rs = (n) => `Rs. ${Number(n).toLocaleString('en-US')}`
 const mangroves = (n) => `${Number(n).toLocaleString('en-US')} ${Number(n) === 1 ? 'mangrove' : 'mangroves'}`
 // the adopter of an adoption, to tell them what happened to it
 const adopterOf = async (db, id) =>
-  (await db.query('SELECT u.email, u.full_name, a.quantity, a.amount_pkr FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.id = $1', [id])).rows[0]
+  (await db.query('SELECT a.user_id, u.email, u.full_name, a.quantity, a.amount_pkr FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.id = $1', [id])).rows[0]
 
 router.get(
   '/adoptions',
@@ -168,6 +188,7 @@ router.post(
       throw conflict(`${reference(id)} is already marked ${a.status}, so there is nothing to confirm.`, { code: 'not_pending' })
     }
     const who = await adopterOf(db, id)
+    await notify(db.query, who.user_id, { title: `Payment confirmed: ${reference(id)}`, body: `${rs(who.amount_pkr)} received. Your ${mangroves(who.quantity)} are adopted.`, link: 'adopt' })
     await sendNoticeEmail({
       to: who.email,
       name: who.full_name,
@@ -197,6 +218,7 @@ router.post(
     if (!a.proof_sent_at) throw conflict(`The adopter has not sent proof for ${reference(id)} yet, so there is nothing to turn down.`, { code: 'no_proof' })
     await db.query('UPDATE adoptions SET proof_sent_at = NULL, rejected_note = $2 WHERE id = $1', [id, reason])
     const who = await adopterOf(db, id)
+    await notify(db.query, who.user_id, { title: `Proof for ${reference(id)} not accepted`, body: reason, link: 'adopt' })
     await sendNoticeEmail({
       to: who.email,
       name: who.full_name,
@@ -255,6 +277,11 @@ router.put(
     })
 
     const who = await adopterOf(db, id)
+    await notify(db.query, who.user_id, {
+      title: `Planted in ${plot}`,
+      body: result.added ? `${mangroves(who.quantity)} from ${reference(id)} joined your plot ${plot}.` : `${mangroves(who.quantity)} from ${reference(id)} are in your new plot ${plot}.`,
+      link: 'mangroves',
+    })
     await sendNoticeEmail({
       to: who.email,
       name: who.full_name,

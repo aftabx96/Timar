@@ -29,7 +29,7 @@ globalThis.fetch = async (url, opts = {}) => {
       url: `https://checkout.stripe.com/c/pay/${id}`,
       amount_total: Number(f.get('line_items[0][price_data][unit_amount]')),
       currency: f.get('line_items[0][price_data][currency]'),
-      metadata: { adoption_id: f.get('metadata[adoption_id]'), user_id: f.get('metadata[user_id]') },
+      metadata: Object.fromEntries([...f.entries()].filter(([k]) => k.startsWith('metadata[')).map(([k, v]) => [k.slice(9, -1), v])),
       success_url: f.get('success_url'),
       payment_status: 'unpaid',
       payment_intent: null,
@@ -132,4 +132,34 @@ test('card payment: only a paid Stripe checkout for this adoption and amount mar
   const admin = await signedIn('admin@timar.com')
   const row = (await admin('GET', '/api/admin/adoptions')).body.adoptions.find((a) => a.id === adoption.id)
   assert.equal(row.paidBy, 'card')
+})
+
+test('card payment for trip seats: paid on Stripe, then confirmed by the server', async () => {
+  const admin = await signedIn('admin@timar.com')
+  const date = new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10)
+  const trip = (await admin('POST', '/api/admin/trips', { title: 'Card test safari', kind: 'safari', date, leavesAt: '08:30', from: 'Rehri Goth jetty', seats: 10, price: 2000 })).body.trip
+  const company = await signedIn('company@timar.com')
+  const booking = (await company('POST', '/api/me/bookings', { tripId: trip.id, seats: 2 })).body.booking
+  assert.equal((await company('GET', '/api/me/bookings')).body.cards, true)
+
+  const start = await company('POST', `/api/me/bookings/${booking.id}/checkout`, null, { origin: 'http://localhost:5173' })
+  assert.equal(start.status, 200)
+  const s = [...checkouts.values()].at(-1)
+  assert.equal(s.amount_total, 4000 * 100)
+  assert.equal(s.metadata.booking_id, String(booking.id))
+  assert.match(s.success_url, /checkout=done&booking=/)
+
+  const confirm = `/api/me/bookings/${booking.id}/checkout/confirm`
+  assert.equal((await company('POST', confirm, { session: s.id })).status, 402) // not paid yet
+  s.payment_status = 'paid'
+  s.payment_intent = 'pi_test_trip'
+  const ok = await company('POST', confirm, { session: s.id })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.booking.status, 'paid')
+  assert.equal(ok.body.booking.paidBy, 'card')
+
+  // an adoption's checkout cannot pay a booking
+  const adoption = [...checkouts.values()].find((c) => c.metadata.adoption_id)
+  const other = (await company('POST', '/api/me/bookings', { tripId: (await admin('POST', '/api/admin/trips', { title: 'Second card test', kind: 'drive', date, leavesAt: '07:00', from: 'Rehri Goth jetty', seats: 5, price: 2000 })).body.trip.id, seats: 1 })).body.booking
+  assert.equal((await company('POST', `/api/me/bookings/${other.id}/checkout/confirm`, { session: adoption.id })).status, 400)
 })

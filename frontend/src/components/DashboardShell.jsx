@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, Logo, LogoMark } from './ui'
 import { useAuth } from '../lib/auth'
 import ProfilePage from './ProfilePage'
+import NotificationBell from './NotificationBell'
 
 const roleName = {
   visitor: 'Visitor',
@@ -132,6 +133,7 @@ export default function DashboardShell({ nav, active, onNavigate, title, subtitl
             <p className="hidden font-mono text-xs text-muted lg:block">{today}</p>
             <div className="flex items-center gap-3">
               {actions}
+              <NotificationBell nav={nav} onOpen={go} />
               <div className="relative" ref={menuRef}>
                 <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-label="Account menu" className="rounded-full ring-offset-2 ring-offset-paper transition-shadow hover:ring-2 hover:ring-line">
                   <Avatar name={user.name} src={user.profile?.photo} className="h-9 w-9 text-xs" />

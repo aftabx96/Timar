@@ -12,6 +12,7 @@ import { HealthPanel, ImpactPanel, PlotsTable } from '../../components/FeaturePa
 import { STAFF_DRIVES, TRIPS } from '../../lib/previewData'
 import { AdoptPage } from '../../components/Adopt'
 import PaymentConfirmed from '../../components/PaymentConfirmed'
+import { TripsPage } from '../../components/Trips'
 
 /*
   Company dashboard: the mangroves the company adopted and the plots they went into come from the
@@ -23,7 +24,7 @@ const NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'plots', label: 'Plots', glyph: 'portfolio' },
   { key: 'adopt', label: 'Adopt mangroves', glyph: 'plots', short: 'Adopt' },
-  { key: 'trips', label: 'Staff drives', glyph: 'trips', short: 'Drives', plan: 'Book a plantation drive for your team, priced per person.' },
+  { key: 'trips', label: 'Staff drives', glyph: 'trips', short: 'Drives' },
 ]
 
 const monthYear = (iso) => formatDate(iso, { month: 'long', year: 'numeric' })
@@ -47,6 +48,8 @@ export default function CompanyDashboard() {
         <Overview adoptions={adoptions} error={error} />
       ) : active === 'plots' ? (
         <MyPlots />
+      ) : active === 'trips' ? (
+        <TripsPage />
       ) : active === 'adopt' ? (
         <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
       ) : (

@@ -18,7 +18,9 @@ export const cardsOn = () => /^sk_test_[A-Za-z0-9]+$/.test(config.stripe.secret)
 
 export function cardsOff() {
   if (/^sk_live_/.test(config.stripe.secret)) {
-    return new ApiError(503, 'Card payments are switched off: this prototype only uses a Stripe test key (sk_test_...), never a live one.', { code: 'stripe_live_key' })
+    // a live key is refused on purpose: this project only takes test payments
+    console.error('[stripe] STRIPE_SECRET_KEY is a live key; card payments stay off until a sk_test_ key is used.')
+    return new ApiError(503, 'Card payments are not available right now. Please pay by bank transfer or JazzCash.', { code: 'stripe_live_key' })
   }
   return new ApiError(503, 'Card payments are not set up yet. Pay by bank transfer or JazzCash for now.', { code: 'stripe_off' })
 }
@@ -52,25 +54,32 @@ async function call(method, path, body) {
   return data
 }
 
-// A Stripe Checkout page for one adoption. Amounts are in paisa (Rs. 300 = 30000).
-export function createCheckout({ adoption, reference, email, returnTo }) {
+// Where Stripe sends the person back to: the website they came from when it is ours, else the
+// configured one. Never an address taken blindly from the request.
+export const returnTo = (req) => {
+  const origin = req.get('origin') ?? ''
+  return /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/.test(origin) || origin === config.clientOrigin ? origin : config.clientOrigin
+}
+
+// A Stripe Checkout page for one payment: an adoption or a trip booking. Amounts are in paisa
+// (Rs. 300 = 30000). back: the query added to /dashboard when Stripe sends the person back.
+export function createCheckout({ name, amountPkr, metadata, email, returnTo: site, back }) {
   return call('POST', '/checkout/sessions', {
     mode: 'payment',
     customer_email: email,
-    client_reference_id: String(adoption.id),
-    metadata: { adoption_id: String(adoption.id), user_id: String(adoption.user_id), reference },
+    metadata,
     line_items: {
       0: {
         quantity: 1,
         price_data: {
           currency: 'pkr',
-          unit_amount: adoption.amount_pkr * 100,
-          product_data: { name: `Adopt ${adoption.quantity} ${adoption.quantity === 1 ? 'mangrove' : 'mangroves'} (${reference})`, description: 'Saltwater Marina, Karachi. Stripe test mode: no real money is taken.' },
+          unit_amount: amountPkr * 100,
+          product_data: { name, description: 'Saltwater Marina, Rehri Goth, Karachi' },
         },
       },
     },
-    success_url: `${returnTo}/dashboard?checkout=done&adoption=${adoption.id}&session={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${returnTo}/dashboard?checkout=cancelled&adoption=${adoption.id}`,
+    success_url: `${site}/dashboard?checkout=done&${back}&session={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${site}/dashboard?checkout=cancelled&${back}`,
   })
 }
 

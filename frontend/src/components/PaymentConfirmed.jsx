@@ -58,13 +58,21 @@ export default function PaymentConfirmed({ adoptions, reload, onSee }) {
     const q = new URLSearchParams(window.location.search)
     const outcome = q.get('checkout')
     const adoption = q.get('adoption')
-    if (!outcome || !adoption) return
+    const booking = q.get('booking')
+    if (!outcome || (!adoption && !booking)) return
     window.history.replaceState(null, '', window.location.pathname) // a reload does not confirm twice
     if (outcome === 'cancelled') {
       setBack({ cancelled: true })
       return
     }
     setBack({ busy: true })
+    if (booking) {
+      // trip seats: no sapling, just a note that the seats are confirmed
+      api('POST', `/me/bookings/${booking}/checkout/confirm`, { session: q.get('session') ?? '' })
+        .then(({ booking: b }) => setBack({ done: `Card payment received. Your ${b.seats === 1 ? 'seat is' : `${b.seats} seats are`} confirmed on ${b.trip.title} (${b.reference}). See you on the boat.` }))
+        .catch((e) => setBack({ error: e.message }))
+      return
+    }
     api('POST', `/me/adoptions/${adoption}/checkout/confirm`, { session: q.get('session') ?? '' })
       .then(() => {
         setBack(null)
@@ -98,8 +106,8 @@ export default function PaymentConfirmed({ adoptions, reload, onSee }) {
             {back.busy
               ? 'Checking your card payment with Stripe...'
               : back.cancelled
-                ? 'Card payment cancelled. Nothing was charged, and the adoption still waits for payment.'
-                : back.error}
+                ? 'Card payment cancelled. Nothing was charged, and it still waits for payment.'
+                : back.done ?? back.error}
           </p>
           {back.busy ? null : (
             <button onClick={() => setBack(null)} className="mt-2 font-medium underline underline-offset-4">

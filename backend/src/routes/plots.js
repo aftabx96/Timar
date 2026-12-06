@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getDb } from '../db/index.js'
 import { ApiError, conflict, handle } from '../lib/errors.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
+import { readUserId } from '../lib/session.js'
 
 /*
   Plantation plots (SRS plot registry). Anyone can list them; admins and coordinators create, edit
@@ -56,10 +57,11 @@ const body = z.object({
 const LIST = `
   SELECT p.*, s.status AS survey_status, s.due_on AS survey_due,
     (SELECT CASE WHEN u.role = 'company' AND u.company_name <> '' THEN u.company_name ELSE u.full_name END
-     FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.plot_code = p.code LIMIT 1) AS adopter
+     FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.plot_code = p.code LIMIT 1) AS adopter,
+    (SELECT u.role = 'company' FROM adoptions a JOIN users u ON u.id = a.user_id WHERE a.plot_code = p.code LIMIT 1) AS adopter_company
   FROM plots p
   LEFT JOIN LATERAL (
-    SELECT status, due_on FROM surveys WHERE plot_id = p.id AND status <> 'assigned' ORDER BY due_on DESC LIMIT 1
+    SELECT status, due_on FROM surveys WHERE plot_id = p.id AND status IN ('submitted', 'verified', 'returned') ORDER BY due_on DESC LIMIT 1
   ) s ON true`
 
 const STATUS = { verified: 'checked', submitted: 'review', returned: 'returned' }
@@ -76,16 +78,22 @@ export const plotOut = (r) => ({
   lng: r.lng,
   boundary: r.boundary ?? null,
   adopter: r.adopter ?? null,
+  adopted: Boolean(r.adopter),
   lastSurvey: r.survey_due ? String(r.survey_due).slice(0, 10) : null,
   status: STATUS[r.survey_status] ?? 'new',
 })
 
+// Anyone can see the plots. A person's name is private: outside staff, only a company that adopted
+// a plot is named; a plot a private person adopted just shows as adopted.
 router.get(
   '/plots',
   handle(async (req, res) => {
     const db = await getDb()
+    const uid = readUserId(req)
+    const viewer = uid ? (await db.query('SELECT role FROM users WHERE id = $1', [uid])).rows[0] : null
+    const staffViewer = ['admin', 'coordinator'].includes(viewer?.role)
     const { rows } = await db.query(`${LIST} ORDER BY p.site, p.code`)
-    res.json({ plots: rows.map(plotOut) })
+    res.json({ plots: rows.map((r) => ({ ...plotOut(r), adopter: staffViewer || r.adopter_company ? (r.adopter ?? null) : null })) })
   }),
 )
 
@@ -110,9 +118,24 @@ router.get(
           [rows.map((r) => r.id)],
         )
       : { rows: [] }
+    // the person's latest survey request for each plot, so the page can say where it stands
+    const requests = rows.length
+      ? await db.query(
+          `SELECT DISTINCT ON (plot_id) id, plot_id, status, request_note, response_note, due_on, created_at FROM surveys
+           WHERE plot_id = ANY($1::int[]) AND requested_by = $2 ORDER BY plot_id, created_at DESC`,
+          [rows.map((r) => r.id), req.user.id],
+        )
+      : { rows: [] }
+    const requestOf = (id) => {
+      const q = requests.rows.find((x) => x.plot_id === id)
+      return q
+        ? { id: q.id, status: q.status, note: q.request_note, reply: q.response_note, dueOn: String(q.due_on instanceof Date ? q.due_on.toISOString() : q.due_on).slice(0, 10), createdAt: q.created_at }
+        : null
+    }
     res.json({
       plots: rows.map((r) => ({
         ...plotOut(r),
+        request: requestOf(r.id),
         mine: Number(r.mine),
         since: r.since,
         surveys: surveys.rows

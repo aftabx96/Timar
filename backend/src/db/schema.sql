@@ -160,10 +160,34 @@ DROP INDEX IF EXISTS adoptions_one_per_plot;
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS plot_note text;
 -- how a paid adoption was paid: 'transfer' (checked by staff) or 'card' (Stripe test mode)
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS paid_by text;
-ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS stripe_session text;      -- what staff told the adopter about where it was planted
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS stripe_session text;
+-- trip bookings are paid the same ways: 'transfer' marked by staff or 'card' through Stripe
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS paid_by text;
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS stripe_session text;
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS transaction_id text;
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS receipt text;          -- proof of a transfer, in the private receipts folder
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS proof_sent_at timestamptz;      -- what staff told the adopter about where it was planted
 
 -- proof of payment an adopter sends after their bank or JazzCash transfer; staff check it
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS transaction_id text;
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS receipt text;         -- file name in the private receipts folder
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS proof_sent_at timestamptz;
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS rejected_note text;   -- why staff did not accept the last proof
+
+-- Adopters can ask for a photo survey of their plot. A request is a survey row with status
+-- 'requested' (no volunteer yet); staff assign a volunteer (it becomes 'assigned') or decline it.
+ALTER TABLE surveys ADD COLUMN IF NOT EXISTS requested_by int REFERENCES users (id) ON DELETE SET NULL;
+ALTER TABLE surveys ADD COLUMN IF NOT EXISTS request_note text NOT NULL DEFAULT '';   -- what the adopter wants to see
+ALTER TABLE surveys ADD COLUMN IF NOT EXISTS response_note text NOT NULL DEFAULT '';  -- staff's reply to the adopter
+
+-- The bell in every dashboard: one row per person per event.
+CREATE TABLE IF NOT EXISTS notifications (
+  id          serial PRIMARY KEY,
+  user_id     int  NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  title       text NOT NULL,
+  body        text NOT NULL DEFAULT '',
+  link        text NOT NULL DEFAULT '',   -- the dashboard section it opens, like payments or surveys
+  read_at     timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_by_user ON notifications (user_id, created_at DESC);

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { Spinner } from './ui'
+import { Button, Pill, Spinner } from './ui'
+import { useConfirm } from './ConfirmDialog'
 import PlotsMap from './PlotsMap'
-import { formatDate } from '../lib/api'
+import { api, formatDate } from '../lib/api'
 import { googleMapsUrl, useList } from '../lib/field'
 import { MIN_CORNERS, area, hectares } from '../lib/measure'
 
@@ -15,7 +16,7 @@ import { MIN_CORNERS, area, hectares } from '../lib/measure'
 const dayYear = (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function MyPlots() {
-  const { list: plots, error } = useList('/me/plots', 'plots')
+  const { list: plots, error, reload } = useList('/me/plots', 'plots')
   const [openId, setOpenId] = useState(null)
 
   // open the first plot once they load
@@ -101,6 +102,8 @@ export default function MyPlots() {
           ))}
         </dl>
 
+        <SurveyRequest key={plot.code} plot={plot} onChanged={reload} />
+
         <h3 className="mt-8 font-medium">Photo timeline</h3>
         {plot.surveys.length === 0 ? (
           <p className="mt-2 text-sm text-muted">
@@ -131,5 +134,110 @@ export default function MyPlots() {
         )}
       </motion.section>
     </div>
+  )
+}
+
+/*
+  Asking for a photo survey of this plot: what the adopter would like to see, then where the
+  request stands (waiting, planned with a date, being checked, done or declined with the reason).
+*/
+const REQUEST = {
+  requested: ['muted', 'Waiting for Saltwater Marina'],
+  assigned: ['tide', 'Planned'],
+  returned: ['tide', 'Planned'],
+  submitted: ['tide', 'Photos being checked'],
+  verified: ['leaf', 'Done'],
+  declined: ['rust', 'Not possible now'],
+}
+const shortDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
+function SurveyRequest({ plot, onChanged }) {
+  const r = plot.request
+  const open = r && ['requested', 'assigned', 'returned', 'submitted'].includes(r.status)
+  const [writing, setWriting] = useState(false)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [dialog, confirm] = useConfirm()
+
+  const send = async (e) => {
+    e.preventDefault()
+    const ok = await confirm({
+      title: `Ask for a photo survey of ${plot.code}?`,
+      body: 'Saltwater Marina plans a visit, a volunteer photographs the plot from its four marked stakes, and the checked photos come to your timeline. You are told at each step.',
+      details: [['You asked', note.trim()]],
+      yes: 'Send request',
+      no: 'Not yet',
+    })
+    if (!ok) return
+    setBusy(true)
+    setError('')
+    try {
+      await api('POST', `/me/plots/${plot.code}/survey-request`, { note })
+      setWriting(false)
+      setNote('')
+      await onChanged()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="mt-6 rounded-2xl border border-line bg-paper-2/50 p-4 sm:p-5">
+      {r && (open || r.status === 'declined' || r.status === 'verified') ? (
+        <div className="mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">Your survey request</p>
+            <Pill tone={REQUEST[r.status][0]}>{REQUEST[r.status][1]}</Pill>
+          </div>
+          <p className="mt-1 text-sm text-ink-2">&ldquo;{r.note}&rdquo;</p>
+          <p className="mt-1 text-xs text-muted">
+            Asked {formatDate(r.createdAt, { day: 'numeric', month: 'short' })}
+            {['assigned', 'returned', 'submitted'].includes(r.status) ? ` · photos due ${shortDay(r.dueOn)}` : ''}
+          </p>
+          {r.reply ? (
+            <p className={`mt-2 border-l-2 pl-3 text-sm ${r.status === 'declined' ? 'border-rust' : 'border-leaf'}`}>
+              <span className="font-medium">Saltwater Marina: </span>
+              {r.reply}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {open ? null : writing ? (
+        <form onSubmit={send}>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium">What would you like to see?</span>
+            <textarea
+              rows={2}
+              maxLength={400}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="For example: how the seedlings near stake 3 are doing after last week's storm."
+              className="w-full resize-none rounded-xl border border-line bg-white/70 px-4 py-3 text-[0.95rem] outline-none focus:border-ink"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button size="sm" loading={busy} disabled={note.trim().length < 5}>
+              Send request
+            </Button>
+            <button type="button" onClick={() => setWriting(false)} className="link-grow pb-0.5 text-sm font-medium">
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-xl text-sm text-ink-2">Want to see how {plot.code} is doing now? Ask for a photo survey, and a volunteer photographs it from its marked stakes.</p>
+          <Button size="sm" variant="outline" onClick={() => setWriting(true)}>
+            Request a photo survey
+          </Button>
+        </div>
+      )}
+      {error ? <p className="mt-2 text-sm text-rust">{error}</p> : null}
+      {dialog}
+    </section>
   )
 }

@@ -3,23 +3,23 @@ import { motion } from 'motion/react'
 import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
 import { Pill } from '../../components/ui'
 import { LatestDrive, WorthReading } from '../../components/JournalPanels'
-import { AlertsPanel, HoursPanel, NextTask, TaskList } from '../../components/FeaturePanels'
-import { VOLUNTEER_STATS } from '../../lib/previewData'
+import { AlertsPanel, HoursPanel } from '../../components/FeaturePanels'
 import { PHOTOS, src } from '../../lib/fieldPhotos'
 import { SALTWATER_MARINA } from '../../lib/sites'
 import { useAuth } from '../../lib/auth'
+import { TripsPage } from '../../components/Trips'
+import { NextSurvey, SurveysPage } from '../../components/Surveys'
+import { dueDay, useMySurveys } from '../../lib/surveys'
 
 /*
-  Volunteer dashboard. The volunteer request (pending or approved) comes from the database, the
-  drive and articles from the Journal. Tasks, hours and satellite alerts read lib/previewData.js
-  until those features are built.
+  Volunteer dashboard. The volunteer request, photo surveys and trips come from the database, the
+  drive and articles from the Journal. Hours and satellite alerts still read lib/previewData.js.
 */
 
 const NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
-  { key: 'tasks', label: 'Field tasks', glyph: 'tasks', short: 'Tasks', plan: 'All assigned visits by area, with plot boundaries, stake positions and photo requests from adopters.' },
-  { key: 'surveys', label: 'My surveys', glyph: 'photos', short: 'Surveys', plan: 'Every survey you submitted, its verification status and the coordinator notes.' },
-  { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Plantation drives you can join as crew.' },
+  { key: 'surveys', label: 'Photo surveys', glyph: 'photos', short: 'Surveys' },
+  { key: 'trips', label: 'Trips', glyph: 'trips' },
   { key: 'hours', label: 'Hours', glyph: 'hours', plan: 'A full record of your hours and plots, which you can download as a certificate.' },
 ]
 
@@ -28,9 +28,12 @@ export default function VolunteerDashboard() {
   const [active, setActive] = useState('overview')
   const section = NAV.find((n) => n.key === active)
   const pending = user.volunteerStatus === 'pending'
+  const mine = useMySurveys()
+  const todo = (mine.surveys ?? []).filter((s) => ['assigned', 'returned'].includes(s.status)).sort((a, b) => (a.dueOn < b.dueOn ? -1 : 1))
+  const nav = NAV.map((n) => (n.key === 'surveys' && todo.length ? { ...n, count: todo.length } : n))
   return (
     <DashboardShell
-      nav={NAV}
+      nav={nav}
       active={active}
       onNavigate={setActive}
       title={active === 'overview' ? undefined : section.label}
@@ -39,15 +42,27 @@ export default function VolunteerDashboard() {
           ? null
           : pending
             ? 'Your volunteer request is with Saltwater Marina. You will see field tasks here once it is approved.'
-            : 'Two field tasks coming up. The next one is a photo survey of KD-021 on Saturday 7 November.'
+            : !mine.surveys
+              ? null
+              : todo.length
+                ? `${todo.length} photo ${todo.length === 1 ? 'survey' : 'surveys'} to do. The next is ${todo[0].plot.code}, due ${dueDay(todo[0].dueOn, true)}.`
+                : 'No photo surveys waiting. A coordinator assigns them before each field visit.'
       }
     >
-      {active === 'overview' ? <Overview user={user} pending={pending} /> : <Upcoming section={section} />}
+      {active === 'overview' ? (
+        <Overview user={user} pending={pending} mine={mine} onSurveys={() => setActive('surveys')} />
+      ) : active === 'surveys' ? (
+        <SurveysPage />
+      ) : active === 'trips' ? (
+        <TripsPage />
+      ) : (
+        <Upcoming section={section} />
+      )}
     </DashboardShell>
   )
 }
 
-function Overview({ user, pending }) {
+function Overview({ user, pending, mine, onSurveys }) {
   const p = user.profile
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -92,12 +107,10 @@ function Overview({ user, pending }) {
         </p>
       </section>
 
-      <StakeChecklist />
+      {pending ? <HoursPanel /> : <NextSurvey surveys={mine.surveys} onOpen={onSurveys} />}
 
-      <Stats />
-      <TaskList className="xl:col-span-2" />
-      <NextTask />
-      <HoursPanel />
+      {pending ? null : <Stats stats={mine.stats} />}
+      {pending ? null : <HoursPanel />}
       <AlertsPanel forField title="Alerts to check in the field" className="xl:col-span-2" />
 
       <LatestDrive />
@@ -129,102 +142,16 @@ function Overview({ user, pending }) {
   )
 }
 
-function Stats() {
-  const v = VOLUNTEER_STATS
+// what the volunteer has done, counted from their surveys and trips
+function Stats({ stats }) {
+  const v = stats ?? { toDo: '...', submitted: '...', verified: '...', plots: '...', tripsJoined: '...', tripsComing: 0 }
   return (
     <div className="grid grid-cols-2 gap-5 sm:grid-cols-4 xl:col-span-3">
-      <Stat label="Hours this season" value={v.hours} note="Since 1 Jul 2026" />
-      <Stat label="Plots worked" value={v.plots} note="Kaderu and Buddo" />
-      <Stat label="Surveys submitted" value={v.surveys} note={`${v.approved} approved so far`} />
-      <Stat label="Drives joined" value={v.drives} note="Last one on 3 Oct" />
+      <Stat label="Surveys to do" value={v.toDo} note="Assigned to you" tone={v.toDo ? 'rust' : undefined} />
+      <Stat label="Surveys sent" value={v.submitted} note={`${v.verified} checked so far`} />
+      <Stat label="Plots photographed" value={v.plots} note="From your surveys" />
+      <Stat label="Drives joined" value={v.tripsJoined} note={v.tripsComing ? `${v.tripsComing} coming up` : 'Join one under Trips'} />
     </div>
   )
 }
 
-// Phone first checklist for a photo survey: one photo per marked stake, plus what you saw.
-// Big targets, works with wet thumbs. Nobody counts plants; the photos carry the record.
-const STAKES = [
-  { id: 1, facing: 'N' },
-  { id: 2, facing: 'E' },
-  { id: 3, facing: 'S' },
-  { id: 4, facing: 'W' },
-]
-const SIGNS = ['Browsing by camels', 'Cut stems', 'Washed out patch', 'Trash in the plot']
-
-function StakeChecklist() {
-  const [shot, setShot] = useState([])
-  const [signs, setSigns] = useState([])
-  const toggle = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
-  const done = shot.length === STAKES.length
-
-  return (
-    <Panel
-      title="Stake photos"
-      meta="Practice the checklist you will use in the field"
-      action={
-        <button
-          onClick={() => {
-            setShot([])
-            setSigns([])
-          }}
-          className="text-sm text-muted hover:text-ink"
-        >
-          Reset
-        </button>
-      }
-    >
-      <div className="grid grid-cols-2 gap-3">
-        {STAKES.map((s) => {
-          const on = shot.includes(s.id)
-          return (
-            <motion.button
-              key={s.id}
-              whileTap={{ scale: 0.94 }}
-              onClick={() => toggle(shot, setShot, s.id)}
-              aria-pressed={on}
-              className={`relative flex aspect-[4/3] flex-col items-start justify-between overflow-hidden rounded-2xl p-3 text-left transition-colors duration-300 ${
-                on ? 'bg-leaf text-paper' : 'bg-paper-2 text-ink'
-              }`}
-            >
-              <span className="font-mono text-[0.7rem] opacity-80">Facing {s.facing}</span>
-              <span className="font-display text-xl leading-none">Stake {s.id}</span>
-              <svg viewBox="0 0 16 16" className="absolute right-3 top-3 h-5 w-5" aria-hidden="true">
-                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeOpacity={on ? 0 : 0.35} strokeWidth="1.5" />
-                <motion.path d="M4.5 8.3l2.2 2.2 4.8-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" initial={false} animate={{ pathLength: on ? 1 : 0 }} />
-              </svg>
-            </motion.button>
-          )
-        })}
-      </div>
-
-      <p className="mt-5 text-sm font-medium">Anything you noticed?</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {SIGNS.map((g) => {
-          const on = signs.includes(g)
-          return (
-            <button
-              key={g}
-              onClick={() => toggle(signs, setSigns, g)}
-              aria-pressed={on}
-              className={`rounded-full px-3 py-1.5 text-xs ring-1 ring-inset transition-colors ${on ? 'bg-rust text-paper ring-rust' : 'text-ink-2 ring-line hover:ring-ink/50'}`}
-            >
-              {g}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="mt-5">
-        <div className="flex h-2 overflow-hidden rounded-full bg-paper-2">
-          <motion.div className="h-full bg-leaf" animate={{ width: `${(shot.length / STAKES.length) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} />
-        </div>
-        <p className="mt-2 flex justify-between text-xs text-muted">
-          <span>
-            {shot.length} of {STAKES.length} stakes photographed
-          </span>
-          <span className={`font-medium ${done ? 'text-leaf' : 'text-ink'}`}>{done ? 'Ready to submit' : 'Keep going'}</span>
-        </p>
-      </div>
-    </Panel>
-  )
-}

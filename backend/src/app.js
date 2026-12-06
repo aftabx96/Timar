@@ -12,6 +12,9 @@ import { adminContent, publicContent } from './routes/content.js'
 import uploadRoutes, { UPLOAD_DIR } from './routes/uploads.js'
 import adminRoutes from './routes/admin.js'
 import plotRoutes from './routes/plots.js'
+import tripRoutes from './routes/trips.js'
+import surveyRoutes from './routes/surveys.js'
+import notificationRoutes from './routes/notifications.js'
 
 // the form field an issue belongs to: the last named key in its path, not an array index
 const fieldOf = (path) => [...path].reverse().find((k) => typeof k === 'string')
@@ -49,6 +52,9 @@ export function createApp() {
   app.use('/api/auth', authLimiter, authRoutes)
   app.use('/api/me', profileRoutes)
   app.use('/api', plotRoutes)
+  app.use('/api', tripRoutes)
+  app.use('/api', surveyRoutes)
+  app.use('/api', notificationRoutes)
   app.use('/api', publicContent)
   app.use('/api/admin', adminContent)
   app.use('/api/admin', adminRoutes)

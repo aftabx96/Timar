@@ -68,7 +68,8 @@ test('plots: public list, staff create, edit and delete, codes stay unique', asy
   assert.equal(kd014.status, 'checked') // its latest survey is verified
   assert.equal(list.body.plots.find((p) => p.code === 'KR-009').status, 'review')
   assert.equal(list.body.plots.find((p) => p.code === 'KD-027').status, 'new')
-  assert.equal(kd014.adopter, 'Ayesha Siddiqui') // each plot belongs to one adopter
+  assert.equal(kd014.adopter, null) // a private adopter is not named on the public list
+  assert.equal(kd014.adopted, true)
   assert.equal(list.body.plots.find((p) => p.code === 'KD-027').adopter, 'Indus Textiles Ltd')
 
   assert.equal((await guest('POST', '/api/admin/plots', newPlot)).status, 401)

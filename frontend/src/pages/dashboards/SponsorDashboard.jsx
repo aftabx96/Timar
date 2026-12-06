@@ -9,8 +9,10 @@ import { PHOTOS as FIELD, src } from '../../lib/fieldPhotos'
 import { formatDate } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { byPlot, plotSite, useAdoptions } from '../../lib/adoptions'
-import { BookedTrip, FeedPanel, HealthPanel, PhotoTimeline, ReportCutting, SurveyVisits, TripsPanel } from '../../components/FeaturePanels'
+import { FeedPanel, HealthPanel, ReportCutting } from '../../components/FeaturePanels'
+import { LatestPlotPhotos, PlotVisits } from '../../components/PlotPhotos'
 import PaymentConfirmed from '../../components/PaymentConfirmed'
+import { NextTrip, TripsPage, UpcomingTrips } from '../../components/Trips'
 
 /*
   Dashboard for public users. Everyone starts as a visitor; once they have paid for at least one
@@ -22,7 +24,7 @@ import PaymentConfirmed from '../../components/PaymentConfirmed'
 const VISITOR_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'adopt', label: 'Adopt a mangrove', glyph: 'plots', short: 'Adopt' },
-  { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Browse plantation drives and Mangrove Safaris, book seats and see joining details.' },
+  { key: 'trips', label: 'Trips', glyph: 'trips' },
   { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
 ]
 
@@ -30,7 +32,7 @@ const ADOPTER_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'mangroves', label: 'My mangroves', glyph: 'plots', short: 'Mangroves' },
   { key: 'adopt', label: 'Adopt more', glyph: 'portfolio', short: 'Adopt' },
-  { key: 'trips', label: 'Trips', glyph: 'trips', plan: 'Browse plantation drives and Mangrove Safaris, book seats and see joining details.' },
+  { key: 'trips', label: 'Trips', glyph: 'trips' },
   { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
 ]
 
@@ -49,6 +51,7 @@ export default function SponsorDashboard() {
   const waiting = adoptions?.filter((a) => a.status === 'pending').length ?? 0
   // adopting lives in its own tab; the overview only links to it
   const toAdopt = () => setActive('adopt')
+  const toTrips = () => setActive('trips')
 
   return (
     <DashboardShell
@@ -70,14 +73,16 @@ export default function SponsorDashboard() {
     >
       {section.key === 'overview' ? (
         adopter ? (
-          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} onAdopt={toAdopt} />
+          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} onAdopt={toAdopt} onTrips={toTrips} onMangroves={() => setActive('mangroves')} />
         ) : (
-          <VisitorOverview onAdopt={toAdopt} />
+          <VisitorOverview onAdopt={toAdopt} onTrips={toTrips} />
         )
       ) : section.key === 'mangroves' ? (
         <MyPlots />
       ) : section.key === 'adopt' ? (
         <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
+      ) : section.key === 'trips' ? (
+        <TripsPage />
       ) : (
         <Upcoming section={section} />
       )}
@@ -88,7 +93,7 @@ export default function SponsorDashboard() {
 
 /* ---------------------------------------------------------------- visitor */
 
-function VisitorOverview({ onAdopt }) {
+function VisitorOverview({ onAdopt, onTrips }) {
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
       <section className="relative overflow-hidden rounded-[22px] bg-ink text-paper xl:col-span-2">
@@ -119,7 +124,8 @@ function VisitorOverview({ onAdopt }) {
       <WorthReading className="xl:col-span-2" />
       <ReportCutting />
 
-      <TripsPanel title="Upcoming trips" meta="Book a seat on a drive or a Mangrove Safari" bookable limit={3} className="xl:col-span-3" />
+      <UpcomingTrips meta="Book a seat on a drive or a Mangrove Safari" onOpen={onTrips} className="xl:col-span-2" />
+      <NextTrip onOpen={onTrips} />
       <FeedPanel className="xl:col-span-3" />
     </div>
   )
@@ -127,7 +133,7 @@ function VisitorOverview({ onAdopt }) {
 
 /* ---------------------------------------------------------------- adopter */
 
-function AdopterOverview({ count, adoptions, plots, error, onAdopt }) {
+function AdopterOverview({ count, adoptions, plots, error, onAdopt, onTrips, onMangroves }) {
   const paid = adoptions?.filter((a) => a.status === 'paid') ?? []
   const spent = paid.reduce((s, a) => s + a.amount, 0)
   const first = paid.at(-1)
@@ -202,9 +208,9 @@ function AdopterOverview({ count, adoptions, plots, error, onAdopt }) {
       </Panel>
 
 
-      <PhotoTimeline plot={plots[0]?.plot} className="xl:col-span-2" />
-      <BookedTrip />
-      <SurveyVisits plot={plots[0]?.plot} className="xl:col-span-2" />
+      <LatestPlotPhotos onOpen={onMangroves} className="xl:col-span-2" />
+      <NextTrip onOpen={onTrips} />
+      <PlotVisits className="xl:col-span-2" />
       <HealthPanel plots={plots.map((p) => p.plot)} title="Health of your plots" />
       <FeedPanel className="xl:col-span-2" />
       <ReportCutting />

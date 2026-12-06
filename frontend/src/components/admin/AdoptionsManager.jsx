@@ -149,7 +149,7 @@ function AdoptionRow({ a, mode, plots, onChanged, onCreatePlot }) {
           <p className="text-sm tabular-nums">{a.quantity.toLocaleString()} mangroves</p>
           <p className="text-xs tabular-nums text-muted">
             {rs(a.amount)}
-            {a.paidBy === 'card' ? ' · card (Stripe test)' : a.paidBy === 'transfer' ? ' · transfer' : ''}
+            {a.paidBy === 'card' ? ' · card' : a.paidBy === 'transfer' ? ' · transfer' : ''}
           </p>
         </div>
         <div className="text-sm">
