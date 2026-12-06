@@ -214,6 +214,34 @@ router.put(
   }),
 )
 
+// Asking to volunteer after profile setup: the same details as setup's volunteer step. A request
+// waiting for an answer is updated; after a decline, a new one can be filed. Staff are told.
+router.post(
+  '/volunteer-request',
+  requireAuth,
+  handle(async (req, res) => {
+    if (req.user.role === 'volunteer') throw new ApiError(409, 'You are already a Timar volunteer.', { code: 'already_volunteer' })
+    if (req.user.role !== 'visitor') {
+      throw new ApiError(403, 'Volunteering is for personal accounts. A company can book staff drives under Staff drives instead.', { code: 'forbidden' })
+    }
+    const d = DETAILS.volunteer.parse(req.body ?? {})
+    const db = await getDb()
+    const user = await db.tx(async (q) => {
+      const fields = [d.area, d.days, d.boat, d.emergency]
+      const updated = await q(
+        `UPDATE volunteer_applications SET area = $2, days = $3, boat = $4, emergency_phone = $5 WHERE user_id = $1 AND status = 'pending' RETURNING id`,
+        [req.user.id, ...fields],
+      )
+      if (!updated.rows.length) {
+        await q('INSERT INTO volunteer_applications (user_id, area, days, boat, emergency_phone) VALUES ($1, $2, $3, $4, $5)', [req.user.id, ...fields])
+        await notifyStaff(q, { title: 'New volunteer request', body: `${req.user.name} asked to volunteer near ${d.area}.`, link: 'volunteers' })
+      }
+      return loadUser(q, req.user.id)
+    })
+    res.json({ user })
+  }),
+)
+
 // Changes the password. The current one is asked for again, so an open laptop is not enough.
 router.put(
   '/password',

@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Panel } from './DashboardShell'
 import { Button, Pill } from './ui'
-import { Columns } from './charts'
 import { Seedling } from './illustrations'
 import { formatDate } from '../lib/api'
 import { PLOT_STATUS, usePlots } from '../lib/field'
-import { AUDIT, ALERTS, FEED, HEALTH, HOURS, IMPACT, MY_BOOKING, REPORTS, SURVEYS, TASKS, TIMELINE, TRIPS, VISITS, plotByCode } from '../lib/previewData'
+import { AUDIT, ALERTS, FEED, HEALTH, IMPACT, MY_BOOKING, REPORTS, SURVEYS, TASKS, TIMELINE, TRIPS, VISITS, plotByCode } from '../lib/previewData'
 
 /*
   Dashboard panels for the features that are not in the database yet. They read lib/previewData.js.
@@ -650,13 +649,6 @@ export function NextTask({ className = '' }) {
   )
 }
 
-export function HoursPanel({ className = '' }) {
-  return (
-    <Panel className={className} title="Hours by month" meta="2026 season">
-      <Columns unit="hours" data={HOURS} />
-    </Panel>
-  )
-}
 
 /* ------------------------------------------ company impact (FYP-II) */
 

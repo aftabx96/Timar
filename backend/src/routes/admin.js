@@ -7,6 +7,7 @@ import { adoptionOut as ownAdoption, reference } from './profile.js'
 import { RECEIPT_DIR } from './uploads.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
 import { notify } from '../lib/notify.js'
+import { volunteerRecord } from '../lib/hours.js'
 
 /*
   Admin dashboard data: overview numbers, volunteer requests, adoptions and users.
@@ -144,6 +145,54 @@ router.post(
       })
     })
     res.status(204).end()
+  }),
+)
+
+// Every approved volunteer: where and when they can help, and what they have done so far.
+router.get(
+  '/volunteers',
+  handle(async (req, res) => {
+    const db = await getDb()
+    const { rows } = await db.query(
+      `SELECT u.id, u.full_name, u.email, u.phone, u.created_at, v.area, v.days, v.boat, v.emergency_phone, v.created_at AS since,
+         (SELECT count(*) FROM surveys s WHERE s.volunteer_id = u.id AND s.status IN ('assigned', 'returned')) AS open_surveys,
+         (SELECT count(*) FROM surveys s WHERE s.volunteer_id = u.id AND s.status IN ('assigned', 'returned') AND s.due_on < CURRENT_DATE) AS late_surveys
+       FROM users u LEFT JOIN LATERAL (SELECT * FROM volunteer_applications WHERE user_id = u.id ORDER BY created_at DESC LIMIT 1) v ON true
+       WHERE u.role = 'volunteer' ORDER BY u.full_name`,
+    )
+    const volunteers = []
+    for (const r of rows) {
+      const rec = await volunteerRecord(db.query, r.id)
+      volunteers.push({
+        id: r.id,
+        name: r.full_name,
+        email: r.email,
+        phone: r.phone,
+        area: r.area,
+        days: r.days ?? [],
+        boat: r.boat,
+        emergency: r.emergency_phone,
+        since: r.since ?? r.created_at,
+        openSurveys: Number(r.open_surveys),
+        lateSurveys: Number(r.late_surveys),
+        surveys: rec.surveys,
+        trips: rec.trips,
+        plots: rec.plots,
+        hours: rec.hours,
+      })
+    }
+    res.json({ volunteers })
+  }),
+)
+
+router.get(
+  '/volunteers/:id',
+  handle(async (req, res) => {
+    const id = readId(req)
+    const db = await getDb()
+    const u = (await db.query(`SELECT full_name, role FROM users WHERE id = $1`, [id])).rows[0]
+    if (!u || u.role !== 'volunteer') throw notFound('That person is not a volunteer. Reload the list.')
+    res.json({ name: u.full_name, record: await volunteerRecord(db.query, id) })
   }),
 )
 

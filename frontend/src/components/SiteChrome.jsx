@@ -9,7 +9,7 @@ const NAV = [
   { href: '/#how', label: 'How it works' },
   { href: '/#sites', label: 'Sites' },
   { href: '/#take-part', label: 'Take part' },
-  { href: '/journal', label: 'Journal' },
+  { href: '/journal', label: 'Learn' },
   { href: '/about', label: 'About' },
 ]
 
@@ -143,7 +143,7 @@ export function Footer() {
         </div>
         {[
           ['Take part', [['Adopt a mangrove', '/signup'], ['Bring a group', '/signup'], ['Volunteer', '/signup'], ['Report cutting', '/signup']]],
-          ['On this site', [['How it works', '/#how'], ['Sites', '/#sites'], ['Journal', '/journal'], ['About Timar', '/about'], ['Why the name', '/about#species']]],
+          ['On this site', [['How it works', '/#how'], ['Sites', '/#sites'], ['Learn', '/journal'], ['About Timar', '/about'], ['Why the name', '/about#species']]],
         ].map(([title, links]) => (
           <div key={title}>
             <p className="eyebrow !text-paper/75">{title}</p>

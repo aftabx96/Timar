@@ -191,3 +191,6 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS notifications_by_user ON notifications (user_id, created_at DESC);
+
+-- how long a trip takes, counted as volunteer hours for crew marked as there
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS hours numeric(4,1) NOT NULL DEFAULT 4;

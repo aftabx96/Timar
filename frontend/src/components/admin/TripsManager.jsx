@@ -18,7 +18,7 @@ const BOOKING = { paid: ['leaf', 'Confirmed'], pending: ['muted', 'Waiting for p
 const rs = (n) => `Rs. ${n.toLocaleString()}`
 const today = () => new Date().toISOString().slice(0, 10)
 const sum = (list, key) => list.reduce((n, t) => n + (t[key] ?? 0), 0)
-const empty = { title: '', kind: 'drive', date: '', leavesAt: '07:00', from: 'Rehri Goth jetty', seats: '40', price: '2000', summary: '', status: 'open' }
+const empty = { title: '', kind: 'drive', date: '', leavesAt: '07:00', from: 'Rehri Goth jetty', seats: '40', price: '2000', hours: '4', summary: '', status: 'open' }
 
 export default function TripsManager() {
   const [trips, setTrips] = useState(null)
@@ -186,7 +186,7 @@ export default function TripsManager() {
 }
 
 function TripForm({ trip, onDone, onCancel }) {
-  const [data, setData] = useState(trip ? { ...trip, seats: String(trip.seats), price: String(trip.price) } : empty)
+  const [data, setData] = useState(trip ? { ...trip, seats: String(trip.seats), price: String(trip.price), hours: String(trip.hours ?? 4) } : empty)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -255,6 +255,7 @@ function TripForm({ trip, onDone, onCancel }) {
         <Field label="Leaves from" value={data.from} onChange={set('from')} error={errors.from} touched />
         <Field label="Seats" type="number" min="1" value={data.seats} onChange={set('seats')} error={errors.seats} touched hint={trip ? `At least ${trip.booked}, already booked` : null} />
         <Field label="Price a seat (Rs.)" type="number" min="0" value={data.price} onChange={set('price')} error={errors.price} touched hint="0 makes it free" />
+        <Field label="How long it takes (hours)" type="number" min="0.5" step="0.5" value={data.hours} onChange={set('hours')} error={errors.hours} touched hint="Counted as volunteer hours for crew who came" />
         <div className="pb-[1.375rem] sm:col-span-2 lg:col-span-3">
           <label htmlFor="trip-summary" className="mb-1.5 block text-sm font-medium">
             What to expect (optional)

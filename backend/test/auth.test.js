@@ -204,3 +204,27 @@ test('expired and forged tokens are refused', async () => {
   const forged = jwt.sign({ sub }, 'not-the-secret')
   assert.equal((await fetch(`${base}/auth/me`, { headers: { cookie: `timar_session=${forged}` } })).status, 401)
 })
+
+test('volunteer later: a visitor who skipped it in setup can ask to volunteer from the dashboard', async () => {
+  const api = client()
+  const email = 'later.volunteer@example.com'
+  const made = await api('POST', '/auth/signup', { name: 'Late Volunteer', email, phone: '0300 1234560', password: 'Mangrove2026' })
+  const code = made.body.devCode
+  assert.equal((await api('POST', '/auth/verify', { email, code })).status, 200)
+  await api('PUT', '/me/profile', { role: 'visitor', details: { city: 'Karachi', interests: [] } })
+
+  const bad = await api('POST', '/me/volunteer-request', { area: 'Nowhere', days: [], emergency: '1' })
+  assert.equal(bad.status, 400)
+  const asked = await api('POST', '/me/volunteer-request', { area: 'Rehri Goth', days: ['Sat'], boat: 'No', emergency: '0321 1112223' })
+  assert.equal(asked.status, 200)
+  assert.equal(asked.body.user.volunteerStatus, 'pending')
+  assert.equal(asked.body.user.role, 'visitor') // stays a visitor until approved
+
+  // sending again updates the same request instead of filing a second one
+  const again = await api('POST', '/me/volunteer-request', { area: 'Kaderu Island', days: ['Sun'], boat: 'Yes', emergency: '0321 1112223' })
+  assert.equal(again.body.user.profile.area, 'Kaderu Island')
+  const db = await getDb()
+  const { rows } = await db.query(`SELECT count(*) AS n FROM volunteer_applications a JOIN users u ON u.id = a.user_id WHERE u.email = $1`, [email])
+  assert.equal(Number(rows[0].n), 1)
+
+})

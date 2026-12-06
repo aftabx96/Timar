@@ -13,6 +13,7 @@ import { FeedPanel, HealthPanel, ReportCutting } from '../../components/FeatureP
 import { LatestPlotPhotos, PlotVisits } from '../../components/PlotPhotos'
 import PaymentConfirmed from '../../components/PaymentConfirmed'
 import { NextTrip, TripsPage, UpcomingTrips } from '../../components/Trips'
+import VolunteerApply from '../../components/VolunteerApply'
 
 /*
   Dashboard for public users. Everyone starts as a visitor; once they have paid for at least one
@@ -25,7 +26,7 @@ const VISITOR_NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'adopt', label: 'Adopt a mangrove', glyph: 'plots', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips' },
-  { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
+  { key: 'volunteer', label: 'Volunteer', glyph: 'people' },
 ]
 
 const ADOPTER_NAV = [
@@ -33,7 +34,7 @@ const ADOPTER_NAV = [
   { key: 'mangroves', label: 'My mangroves', glyph: 'plots', short: 'Mangroves' },
   { key: 'adopt', label: 'Adopt more', glyph: 'portfolio', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips' },
-  { key: 'learn', label: 'Learn', glyph: 'learn', plan: 'Articles and awareness pieces from the journal.' },
+  { key: 'volunteer', label: 'Volunteer', glyph: 'people' },
 ]
 
 const STATUS = { paid: ['leaf', 'Paid'], pending: ['muted', 'Waiting for payment'], refunded: ['rust', 'Refunded'] }
@@ -83,6 +84,8 @@ export default function SponsorDashboard() {
         <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
       ) : section.key === 'trips' ? (
         <TripsPage />
+      ) : section.key === 'volunteer' ? (
+        <VolunteerApply />
       ) : (
         <Upcoming section={section} />
       )}

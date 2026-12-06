@@ -200,3 +200,36 @@ test('survey requests: an adopter asks, staff assign a volunteer or decline, and
   assert.equal(why.body, 'The next visit to KD-021 is already on 12 December.')
   assert.equal((await sponsor('GET', '/api/me/plots')).body.plots.find((p) => p.code === 'KD-021').request.status, 'declined')
 })
+
+test('hours: drives the volunteer came to and their checked surveys, never typed in', async () => {
+  const volunteer = await signedIn('volunteer@timar.com')
+  const admin = await signedIn('admin@timar.com')
+  const before = (await volunteer('GET', '/api/me/hours')).body.record
+  assert.equal(before.surveyHoursEach, 2)
+  assert.equal(before.surveyHours, before.surveys * 2)
+
+  // a 5 hour drive, the volunteer joins as crew and is marked as there on the day
+  const trip = (await admin('POST', '/api/admin/trips', { title: 'Hours test drive', kind: 'drive', date: inDays(3), leavesAt: '07:00', from: 'Rehri Goth jetty', seats: 10, price: 0, hours: 5 })).body.trip
+  assert.equal(trip.hours, 5)
+  const booking = (await volunteer('POST', '/api/me/bookings', { tripId: trip.id, seats: 1 })).body.booking
+  assert.equal((await admin('PUT', `/api/admin/trips/${trip.id}`, { title: 'Hours test drive', kind: 'drive', date: inDays(0), leavesAt: '07:00', from: 'Rehri Goth jetty', seats: 10, price: 0, hours: 5 })).status, 200)
+  assert.equal((await volunteer('GET', '/api/me/hours')).body.record.hours, before.hours) // booked is not enough
+  assert.equal((await admin('PUT', `/api/admin/bookings/${booking.id}/attended`, { attended: true })).status, 204)
+
+  const after = (await volunteer('GET', '/api/me/hours')).body
+  assert.equal(after.record.hours, before.hours + 5)
+  assert.equal(after.record.trips, before.trips + 1)
+  assert.ok(after.record.entries.some((e) => e.kind === 'trip' && e.title === 'Hours test drive' && e.hours === 5))
+  assert.equal(after.name, 'Bilal Hussain')
+
+  // staff see every volunteer with the same numbers, and one volunteer's full record
+  const list = (await admin('GET', '/api/admin/volunteers')).body.volunteers
+  const bilal = list.find((v) => v.name === 'Bilal Hussain')
+  assert.equal(bilal.hours, after.record.hours)
+  assert.equal(bilal.area, 'Ibrahim Hyderi')
+  const one = (await admin('GET', `/api/admin/volunteers/${bilal.id}`)).body
+  assert.equal(one.record.entries.length, after.record.entries.length)
+  const sponsor = await signedIn('sponsor@timar.com')
+  assert.equal((await sponsor('GET', '/api/admin/volunteers')).status, 403)
+  assert.equal((await admin('GET', '/api/admin/volunteers/1')).status, 404) // the sponsor is not a volunteer
+})

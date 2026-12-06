@@ -13,6 +13,7 @@ import { api, formatDate } from '../../lib/api'
 import { UpcomingTrips } from '../../components/Trips'
 import TripsManager from '../../components/admin/TripsManager'
 import SurveysManager, { SurveysToCheck } from '../../components/admin/SurveysManager'
+import VolunteersList from '../../components/admin/VolunteersList'
 
 /*
   Saltwater Marina admin. Adoptions, volunteers, users, content and the top numbers come from the
@@ -104,7 +105,11 @@ export default function AdminDashboard() {
       ) : active === 'payments' || active === 'adoptions' ? (
         <AdoptionsManager key={`${active}-${adoptionFilter}`} mode={active} start={adoptionFilter} notice={notice} onChanged={load} onCreatePlot={createPlotFor} />
       ) : active === 'volunteers' ? (
-        <VolunteerRequests requests={requests} onDecided={load} />
+        <div className="space-y-6">
+          <VolunteerRequests requests={requests} onDecided={load} />
+          {/* reloads when a request is approved, so the new volunteer appears */}
+          <VolunteersList reloadKey={requests?.length} />
+        </div>
       ) : active === 'users' ? (
         <UsersManager onChanged={load} />
       ) : active === 'content' ? (

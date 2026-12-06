@@ -61,6 +61,7 @@ const tripOut = (t) => ({
   waiting: Number(t.waiting ?? 0), // bookings not paid yet
   proofs: Number(t.proofs ?? 0), // of those, with transfer proof to check
   price: t.price_pkr,
+  hours: Number(t.hours ?? 4), // counted as volunteer hours for crew who came
   summary: t.summary,
   status: t.status,
 })
@@ -287,6 +288,7 @@ const tripBody = z.object({
   from: z.string().trim().min(3, 'Where does the boat leave from?').max(80),
   seats: z.coerce.number().int().min(1, 'A trip needs at least one seat.').max(500),
   price: z.coerce.number().int().min(0, 'The price cannot be below zero.').max(100_000),
+  hours: z.coerce.number().min(0.5, 'A trip takes at least half an hour.').max(24, 'A trip takes at most 24 hours.').default(4),
   summary: z.string().trim().max(600).default(''),
   status: z.enum(['open', 'closed', 'cancelled']).default('open'),
 })
@@ -308,9 +310,9 @@ router.post(
     const t = tripBody.parse(req.body)
     const db = await getDb()
     const { rows } = await db.query(
-      `INSERT INTO trips (title, kind, trip_date, leaves_at, departs_from, seats, price_pkr, summary, status)
-       VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9) RETURNING id`,
-      [t.title, t.kind, t.date, t.leavesAt, t.from, t.seats, t.price, t.summary, t.status],
+      `INSERT INTO trips (title, kind, trip_date, leaves_at, departs_from, seats, price_pkr, summary, status, hours)
+       VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [t.title, t.kind, t.date, t.leavesAt, t.from, t.seats, t.price, t.summary, t.status, t.hours],
     )
     res.status(201).json({ trip: tripOut((await db.query(`${LIST} WHERE t.id = $1`, [rows[0].id])).rows[0]) })
   }),
@@ -331,8 +333,8 @@ router.put(
       throw badRequest(`${Number(before.booked)} seats are already booked, so the trip needs at least that many seats.`, { field: 'seats' })
     }
     await db.query(
-      `UPDATE trips SET title = $2, kind = $3, trip_date = $4::date, leaves_at = $5, departs_from = $6, seats = $7, price_pkr = $8, summary = $9, status = $10 WHERE id = $1`,
-      [id, t.title, t.kind, t.date, t.leavesAt, t.from, t.seats, t.price, t.summary, t.status],
+      `UPDATE trips SET title = $2, kind = $3, trip_date = $4::date, leaves_at = $5, departs_from = $6, seats = $7, price_pkr = $8, summary = $9, status = $10, hours = $11 WHERE id = $1`,
+      [id, t.title, t.kind, t.date, t.leavesAt, t.from, t.seats, t.price, t.summary, t.status, t.hours],
     )
     if (t.status === 'cancelled' && before.status !== 'cancelled') {
       const { rows } = await db.query(`${BOOKING} WHERE b.trip_id = $1 AND b.status <> 'cancelled'`, [id])

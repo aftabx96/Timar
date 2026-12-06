@@ -6,6 +6,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
 import { UPLOAD_DIR, imageData, saveImage } from './uploads.js'
 import { notify, notifyStaff } from '../lib/notify.js'
+import { volunteerRecord } from '../lib/hours.js'
 
 /*
   Photo surveys (SRS survival survey management). Nobody counts plants: a volunteer photographs a
@@ -137,6 +138,18 @@ router.post(
     await db.query(`UPDATE surveys SET status = 'submitted', notes = $2, submitted_at = now() WHERE id = $1`, [s.id, notes])
     await notifyStaff(db.query, { title: `Survey of ${s.code} to check`, body: `${req.user.name} sent ${STAKES} stake photos for "${s.title}".`, link: 'surveys' })
     res.json({ survey: surveyOut((await db.query(`${LIST} WHERE s.id = $1`, [s.id])).rows[0]) })
+  }),
+)
+
+// The volunteer's hours: every drive they came to and every checked survey, for the Hours page and
+// the certificate.
+router.get(
+  '/me/hours',
+  requireAuth,
+  handle(async (req, res) => {
+    const db = await getDb()
+    const since = (await db.query(`SELECT created_at FROM volunteer_applications WHERE user_id = $1 AND status = 'approved' ORDER BY created_at LIMIT 1`, [req.user.id])).rows[0]
+    res.json({ record: await volunteerRecord(db.query, req.user.id), name: req.user.name, since: since?.created_at ?? null })
   }),
 )
 

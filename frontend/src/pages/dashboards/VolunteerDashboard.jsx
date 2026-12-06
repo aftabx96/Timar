@@ -3,7 +3,8 @@ import { motion } from 'motion/react'
 import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
 import { Pill } from '../../components/ui'
 import { LatestDrive, WorthReading } from '../../components/JournalPanels'
-import { AlertsPanel, HoursPanel } from '../../components/FeaturePanels'
+import { AlertsPanel } from '../../components/FeaturePanels'
+import { HoursChart, HoursPage } from '../../components/Hours'
 import { PHOTOS, src } from '../../lib/fieldPhotos'
 import { SALTWATER_MARINA } from '../../lib/sites'
 import { useAuth } from '../../lib/auth'
@@ -13,14 +14,15 @@ import { dueDay, useMySurveys } from '../../lib/surveys'
 
 /*
   Volunteer dashboard. The volunteer request, photo surveys and trips come from the database, the
-  drive and articles from the Journal. Hours and satellite alerts still read lib/previewData.js.
+  drive and articles from the Journal; hours are counted from drives attended and checked surveys.
+  Satellite alerts still read lib/previewData.js.
 */
 
 const NAV = [
   { key: 'overview', label: 'Overview', glyph: 'overview', short: 'Home' },
   { key: 'surveys', label: 'Photo surveys', glyph: 'photos', short: 'Surveys' },
   { key: 'trips', label: 'Trips', glyph: 'trips' },
-  { key: 'hours', label: 'Hours', glyph: 'hours', plan: 'A full record of your hours and plots, which you can download as a certificate.' },
+  { key: 'hours', label: 'Hours', glyph: 'hours' },
 ]
 
 export default function VolunteerDashboard() {
@@ -55,6 +57,8 @@ export default function VolunteerDashboard() {
         <SurveysPage />
       ) : active === 'trips' ? (
         <TripsPage />
+      ) : active === 'hours' ? (
+        <HoursPage />
       ) : (
         <Upcoming section={section} />
       )}
@@ -107,10 +111,10 @@ function Overview({ user, pending, mine, onSurveys }) {
         </p>
       </section>
 
-      {pending ? <HoursPanel /> : <NextSurvey surveys={mine.surveys} onOpen={onSurveys} />}
+      {pending ? <HoursChart /> : <NextSurvey surveys={mine.surveys} onOpen={onSurveys} />}
 
       {pending ? null : <Stats stats={mine.stats} />}
-      {pending ? null : <HoursPanel />}
+      {pending ? null : <HoursChart />}
       <AlertsPanel forField title="Alerts to check in the field" className="xl:col-span-2" />
 
       <LatestDrive />

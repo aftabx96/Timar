@@ -269,3 +269,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* the volunteer hours certificate: hidden on screen; when printing, it is the only thing on the page */
+#print-sheet {
+  display: none;
+}
+@media print {
+  body > *:not(#print-sheet) {
+    display: none !important;
+  }
+  #print-sheet {
+    display: block;
+    background: #fff;
+  }
+  @page {
+    size: A4;
+    margin: 0;
+  }
+}

@@ -47,7 +47,7 @@ function Problem({ error }) {
       <h1 className="font-display text-4xl">{missing ? 'We could not find that.' : 'This page could not be loaded.'}</h1>
       <p className="mt-3 text-ink-2">{missing ? 'It may have been taken down, or the link is wrong.' : error.message}</p>
       <Button to="/journal" className="mt-8" arrow>
-        Back to the journal
+        Back to Learn
       </Button>
     </div>
   )
@@ -211,7 +211,7 @@ export function DrivePage() {
     <Shell>
       <article className="container-x pb-24 md:pb-32">
         <Link to="/journal" className="link-grow pb-0.5 text-sm text-ink-2">
-          Back to the journal
+          Back to Learn
         </Link>
         <p className="mt-8 font-mono text-xs text-muted">{formatDate(d.date)}</p>
         <MaskLines key={d.id} lines={[d.title]} as="h1" className="mt-2 max-w-4xl font-display text-[clamp(2.4rem,5.5vw,4.4rem)] leading-[1.02] tracking-[-0.02em]" />
@@ -293,7 +293,7 @@ export function ArticlePage() {
       <article className="pb-24 md:pb-32">
         <div className="container-x">
           <Link to="/journal" className="link-grow pb-0.5 text-sm text-ink-2">
-            Back to the journal
+            Back to Learn
           </Link>
           <div className="mx-auto mt-10 max-w-3xl">
             <p className="font-mono text-xs text-muted">
