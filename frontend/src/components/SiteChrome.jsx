@@ -40,7 +40,7 @@ export function Navbar() {
         scrolled || open ? 'border-b border-line/80 bg-paper' : 'border-b border-transparent bg-transparent'
       }`}
     >
-      <nav className="container-x flex h-16 items-center justify-between md:h-[72px]">
+      <nav className="container-x flex h-16 items-center justify-between md:h-16">
         <Logo />
         <ul className="hidden items-center gap-8 lg:flex">
           {NAV.map((n) => (
@@ -128,6 +128,10 @@ export function Navbar() {
 export function Footer() {
   return (
     <footer className="relative bg-ink text-paper">
+      {/* the top edge is cut along the tide line instead of a straight edge */}
+      <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="absolute bottom-full left-0 -mb-px h-5 w-full md:h-7" aria-hidden="true">
+        <path d="M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 V 20 H 0 Z" fill="var(--color-ink)" />
+      </svg>
       <TideLine className="h-6" color="var(--color-paper)" opacity={0.25} />
       <div className="container-x grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>

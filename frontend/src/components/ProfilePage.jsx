@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, Button, Field } from './ui'
-import { ChipGroup, Toggle } from './FormBits'
+import { ChipGroup, InterestPicker, Toggle } from './FormBits'
 import { api, formatDate, readImage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { AREAS, BOAT, DAYS, INDUSTRIES, INTERESTS, SIZES } from '../lib/profileOptions'
@@ -12,7 +12,7 @@ import { AREAS, BOAT, DAYS, INDUSTRIES, INTERESTS, SIZES } from '../lib/profileO
   emails they get, and their password. The role and the email address are set elsewhere.
 */
 
-const ROLE = { visitor: 'Visitor', volunteer: 'Volunteer', company: 'Company account', coordinator: 'Field coordinator', admin: 'Saltwater Marina admin' }
+const ROLE = { volunteer: 'Volunteer', company: 'Company account', coordinator: 'Field coordinator', admin: 'Saltwater Marina admin' }
 
 const detailsOf = (user) => {
   const p = user.profile ?? {}
@@ -93,7 +93,9 @@ export default function ProfilePage() {
           </motion.div>
           <div className="xl:mt-5">
             <p className="font-display text-2xl leading-tight">{user.name}</p>
-            <p className="mt-1 text-sm text-ink-2">{user.role === 'visitor' && user.adopted > 0 ? 'Mangrove adopter' : ROLE[user.role]}</p>
+            {user.role === 'visitor' && !user.adopted ? null : (
+              <p className="mt-1 text-sm text-ink-2">{user.role === 'visitor' ? 'Mangrove adopter' : ROLE[user.role]}</p>
+            )}
             <p className="mt-1 font-mono text-xs text-muted">Member since {formatDate(user.createdAt, { month: 'long', year: 'numeric' })}</p>
           </div>
         </div>
@@ -148,7 +150,7 @@ export default function ProfilePage() {
           {user.role === 'visitor' ? (
             <Section title="Where you are and what you like" sub="Helps us tell you about drives and trips near you.">
               <Field label="City" value={form.details.city} onChange={(e) => setDetail('city', e.target.value)} error={errors.city} touched className="md:max-w-sm" />
-              <ChipGroup label="What are you interested in?" options={INTERESTS} value={form.details.interests} onToggle={(v) => toggleDetail('interests', v)} error={errors.interests} />
+              <InterestPicker label="What are you interested in?" options={INTERESTS} value={form.details.interests} onChange={(v) => setDetail('interests', v)} error={errors.interests} />
             </Section>
           ) : null}
 

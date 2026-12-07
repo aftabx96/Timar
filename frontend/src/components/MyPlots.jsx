@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { Button, Pill, Spinner } from './ui'
 import { useConfirm } from './ConfirmDialog'
 import PlotsMap from './PlotsMap'
+import StakeCompare from './StakeCompare'
 import { api, formatDate } from '../lib/api'
 import { googleMapsUrl, useList } from '../lib/field'
 import { MIN_CORNERS, area, hectares } from '../lib/measure'
@@ -15,14 +16,14 @@ import { MIN_CORNERS, area, hectares } from '../lib/measure'
 
 const dayYear = (iso) => formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function MyPlots() {
+export default function MyPlots({ start = null }) {
   const { list: plots, error, reload } = useList('/me/plots', 'plots')
   const [openId, setOpenId] = useState(null)
 
-  // open the first plot once they load
+  // open the asked-for plot (or the first) once they load
   useEffect(() => {
-    if (plots?.length && openId === null) setOpenId(plots[0].id)
-  }, [plots, openId])
+    if (plots?.length && openId === null) setOpenId((plots.find((p) => p.code === start) ?? plots[0]).id)
+  }, [plots, openId, start])
 
   if (error) return <p className="text-sm text-rust">Could not load your plots: {error}</p>
   if (!plots) {
@@ -45,7 +46,7 @@ export default function MyPlots() {
   return (
     <div className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <PlotsMap plots={plots} selectedId={plot.id} onSelect={(p) => setOpenId(p.id)} className="h-[380px]" />
+        <PlotsMap plots={plots} selectedId={plot.id} onSelect={(p) => setOpenId(p.id)} className="h-[320px]" />
 
         <ul className="border-t border-ink">
           {plots.map((p) => {
@@ -103,6 +104,7 @@ export default function MyPlots() {
         </dl>
 
         <SurveyRequest key={plot.code} plot={plot} onChanged={reload} />
+        <StakeCompare key={`compare-${plot.code}`} plot={plot} />
 
         <h3 className="mt-8 font-medium">Photo timeline</h3>
         {plot.surveys.length === 0 ? (

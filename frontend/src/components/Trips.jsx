@@ -426,8 +426,8 @@ export function NextTrip({ onOpen, className = '' }) {
     )
   }
   return (
-    <button onClick={onOpen} className={`block overflow-hidden rounded-[22px] bg-ink p-6 text-left text-paper ${className}`}>
-      <p className="eyebrow !text-paper/70">Your next trip</p>
+    <button onClick={onOpen} className={`block overflow-hidden rounded-[22px] bg-paper-2 p-6 text-left transition-colors hover:bg-paper-3 ${className}`}>
+      <p className="text-sm text-muted">Your next trip</p>
       <p className="mt-3 font-display text-2xl leading-tight">{b.trip.title}</p>
       <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
         {[
@@ -437,13 +437,13 @@ export function NextTrip({ onOpen, className = '' }) {
           ['Seats', `${b.seats} ${b.status === 'paid' ? 'confirmed' : 'held'}`],
         ].map(([k, v]) => (
           <div key={k}>
-            <dt className="text-paper/70">{k}</dt>
+            <dt className="text-muted">{k}</dt>
             <dd className="mt-0.5 font-medium">{v}</dd>
           </div>
         ))}
       </dl>
       <p className="mt-5 font-mono text-sm tracking-wider">{b.reference}</p>
-      {b.status === 'pending' ? <p className="mt-1 text-xs text-paper/70">Waiting for payment</p> : null}
+      {b.status === 'pending' ? <p className="mt-1 text-xs text-muted">Waiting for payment</p> : null}
     </button>
   )
 }

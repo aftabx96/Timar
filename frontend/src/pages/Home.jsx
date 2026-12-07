@@ -43,12 +43,12 @@ const ease = [0.22, 1, 0.36, 1]
 */
 function Hero() {
   return (
-    <section className="relative flex min-h-svh flex-col pt-16 md:pt-[72px]">
+    <section className="relative flex min-h-svh flex-col pt-16">
       <div className="container-x flex flex-1 items-center py-4 md:py-4">
         <div className="relative w-full">
           <h1 className="font-display text-ink">
             <motion.span
-              className="block text-[clamp(2.75rem,12vw,4rem)] leading-[0.9] tracking-[-0.035em] md:text-[min(7.8vw,12.4vh,7rem)]"
+              className="block text-[clamp(2.75rem,12vw,4rem)] leading-[0.9] tracking-[-0.035em] md:text-[min(6.4vw,10.5vh,6rem)]"
               initial={{ clipPath: 'inset(0 0 100% 0)', y: 24 }}
               animate={{ clipPath: 'inset(0 0 -20% 0)', y: 0 }}
               transition={{ duration: 0.8, ease }}
@@ -57,7 +57,7 @@ function Hero() {
             </motion.span>
             <motion.span
               // the bottom padding covers the tail of the g, so the photo fills it and it clears the next line
-              className="photo-word -ml-[0.03em] block pb-[0.2em] font-bold text-[clamp(4.5rem,23vw,9rem)] leading-[0.82] tracking-[-0.055em] md:text-[min(20.5vw,28vh,18.75rem)]"
+              className="photo-word -ml-[0.03em] block pb-[0.2em] font-bold text-[clamp(4.5rem,23vw,9rem)] leading-[0.82] tracking-[-0.055em] md:text-[min(17vw,24vh,15.5rem)]"
               style={{ backgroundImage: `url(${src(PHOTOS.bank, 1600)})`, backgroundPosition: '50% 38%' }}
               initial={{ clipPath: 'inset(0 100% 0 0)' }}
               animate={{ clipPath: 'inset(0 0% 0% 0)' }}
@@ -67,7 +67,7 @@ function Hero() {
             </motion.span>
             <motion.span
               // on desktop this line keeps at least the height of the intro block beside it, so that block never rides up into "mangrove"
-              className="block text-[clamp(2.5rem,10vw,3.75rem)] leading-[0.9] tracking-[-0.035em] md:min-h-[10.5rem] md:text-[min(7.8vw,12vh,7rem)] lg:min-h-[9.5rem]"
+              className="block text-[clamp(2.5rem,10vw,3.75rem)] leading-[0.9] tracking-[-0.035em] md:min-h-[9rem] md:text-[min(6.4vw,10vh,6rem)] lg:min-h-[8rem]"
               initial={{ clipPath: 'inset(0 0 100% 0)', y: 24 }}
               animate={{ clipPath: 'inset(0 0 -20% 0)', y: 0 }}
               transition={{ duration: 0.8, delay: 0.3, ease }}
@@ -148,10 +148,10 @@ function RecordSection() {
   const [ordered, setOrdered] = useState(false)
 
   return (
-    <section className="border-t border-line bg-paper-2/60 py-24 md:py-32">
+    <section className="border-t border-line bg-paper-2/60 py-16 md:py-24">
       <div className="container-x grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <div className="lg:pt-6">
-          <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
+          <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.04] tracking-[-0.015em]">
             A plantation drive is not a forest
           </h2>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-ink-2">
@@ -184,7 +184,7 @@ function RecordSection() {
         </div>
 
         <div
-          className={`relative rounded-[28px] border border-line bg-paper ${ordered ? 'self-center p-5 sm:p-7' : 'h-[460px] overflow-hidden sm:h-[520px]'}`}
+          className={`relative rounded-[28px] border border-line bg-paper ${ordered ? 'self-center p-5 sm:p-7' : 'h-[400px] overflow-hidden sm:h-[440px]'}`}
         >
           {ordered ? (
             <motion.div layout className="mb-5 border-b border-line pb-5">
@@ -286,10 +286,10 @@ function HowItWorks() {
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
 
   return (
-    <section id="how" className="scroll-mt-20 py-24 md:py-32">
+    <section id="how" className="scroll-mt-20 py-16 md:py-24">
       <div className="container-x grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
+          <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.04] tracking-[-0.015em]">
             From mud to a record you can check
           </h2>
           <p className="mt-6 max-w-sm leading-relaxed text-ink-2">
@@ -336,10 +336,10 @@ function Step({ step, index, progress }) {
 
 function Sites() {
   return (
-    <section id="sites" className="scroll-mt-16 border-t border-line bg-paper-2/60 py-24 md:py-32">
+    <section id="sites" className="scroll-mt-16 border-t border-line bg-paper-2/60 py-16 md:py-24">
       <div className="container-x">
         <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] md:items-end">
-          <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
+          <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.04] tracking-[-0.015em]">
             Every drive leaves from Rehri Goth
           </h2>
           <div className="max-w-md">
@@ -370,11 +370,11 @@ function Sites() {
 
 function Impact() {
   return (
-    <section id="impact" className="scroll-mt-16 bg-ink py-24 text-paper md:py-32">
+    <section id="impact" className="scroll-mt-16 bg-ink py-16 text-paper md:py-24">
       <div className="container-x">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">The coast so far</h2>
+            <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.04] tracking-[-0.015em]">The coast so far</h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-paper/75">
             Saltwater Marina&apos;s own published figures. What nobody can show yet is how those mangroves are doing today. That is the record
@@ -385,7 +385,7 @@ function Impact() {
         <div className="mt-14 grid gap-px overflow-hidden rounded-[28px] bg-paper/15 lg:grid-cols-[1.1fr_1fr]">
           <div className="bg-ink p-7 sm:p-10">
             <p className="text-sm text-paper/75">Mangroves planted by Saltwater Marina</p>
-            <p className="mt-3 font-display text-[clamp(3.4rem,9vw,6.5rem)] leading-none">
+            <p className="mt-3 font-display text-[clamp(2.8rem,6.5vw,4.75rem)] leading-none">
               <CountUp to={SALTWATER_MARINA.planted} suffix="+" />
             </p>
             <p className="mt-3 text-sm text-paper/75">
@@ -436,10 +436,10 @@ function Impact() {
 
 function TakePart() {
   return (
-    <section id="take-part" className="scroll-mt-16 py-24 md:py-32">
+    <section id="take-part" className="scroll-mt-16 py-16 md:py-24">
       <div className="container-x">
         <div className="grid gap-6 md:grid-cols-[1.2fr_1fr] md:items-end">
-          <h2 className="max-w-2xl font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.04] tracking-[-0.015em]">
+          <h2 className="max-w-2xl font-display text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.04] tracking-[-0.015em]">
             How muddy do you want to get?
           </h2>
           <p className="max-w-md leading-relaxed text-ink-2">
@@ -458,9 +458,9 @@ function TakePart() {
 
 function ClosingCta() {
   return (
-    <section className="relative overflow-hidden pt-24 md:pt-36">
+    <section className="relative overflow-hidden pt-20 md:pt-24">
       <div className="container-x grid items-end gap-10 md:grid-cols-[1.4fr_1fr]">
-        <h2 className="font-display text-[clamp(2.4rem,6vw,4.8rem)] leading-[1] tracking-[-0.02em]">
+        <h2 className="font-display text-[clamp(2rem,4.4vw,3.4rem)] leading-[1] tracking-[-0.02em]">
           Your mangrove, at a coordinate you can visit
         </h2>
         <div>
@@ -477,7 +477,8 @@ function ClosingCta() {
           </div>
         </div>
       </div>
-      <MangroveForest className="mt-16 block h-[150px] w-full sm:h-[200px] md:mt-24 md:h-[230px]" />
+      {/* on wider screens the height follows the width, so the tree tops are never cut off */}
+      <MangroveForest className="mt-16 block h-[150px] w-full sm:h-[200px] md:aspect-[1200/240] md:h-auto" />
     </section>
   )
 }

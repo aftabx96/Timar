@@ -89,12 +89,12 @@ test('card payment: only a paid Stripe checkout for this adoption and amount mar
   const sponsor = await signedIn('sponsor@timar.com')
   assert.equal((await sponsor('GET', '/api/me/adoptions')).body.cards, true) // a test key switches cards on
 
-  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 4 })).body
+  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 5 })).body
   const start = await sponsor('POST', `/api/me/adoptions/${adoption.id}/checkout`, null, { origin: 'http://localhost:5174' })
   assert.equal(start.status, 200)
   assert.match(start.body.url, /^https:\/\/checkout\.stripe\.com\//)
   const s = [...checkouts.values()].at(-1)
-  assert.equal(s.amount_total, 1200 * 100) // Rs. 1,200 in paisa
+  assert.equal(s.amount_total, 1500 * 100) // Rs. 1,500 in paisa
   assert.equal(s.currency, 'pkr')
   assert.match(s.success_url, /^http:\/\/localhost:5174\/dashboard\?checkout=done/) // back to the site they came from
 
@@ -113,7 +113,7 @@ test('card payment: only a paid Stripe checkout for this adoption and amount mar
   assert.equal((await sponsor('POST', confirm, { session: s.id })).status, 409)
 
   // paid in full: the adoption is paid by card, and confirming again is harmless
-  s.amount_total = 1200 * 100
+  s.amount_total = 1500 * 100
   const ok = await sponsor('POST', confirm, { session: s.id })
   assert.equal(ok.status, 200)
   assert.equal(ok.body.adoption.status, 'paid')
@@ -123,7 +123,7 @@ test('card payment: only a paid Stripe checkout for this adoption and amount mar
   assert.equal((await sponsor('POST', `/api/me/adoptions/${adoption.id}/checkout`)).status, 409) // nothing left to pay
 
   // a checkout made for another adoption cannot be used to mark this one paid
-  const other = (await sponsor('POST', '/api/me/adoptions', { quantity: 2 })).body.adoption
+  const other = (await sponsor('POST', '/api/me/adoptions', { quantity: 5 })).body.adoption
   const wrong = await sponsor('POST', `/api/me/adoptions/${other.id}/checkout/confirm`, { session: s.id })
   assert.equal(wrong.status, 400)
   assert.equal((await sponsor('POST', `/api/me/adoptions/${other.id}/checkout/confirm`, { session: 'cs_live_x' })).status, 400)

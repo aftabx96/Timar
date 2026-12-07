@@ -27,7 +27,7 @@ const EMPTY_DRIVE = {
   photos: [],
   published: false,
 }
-const EMPTY_ARTICLE = { title: '', slug: '', kind: 'awareness', summary: '', body: '', cover: '', published: false }
+const EMPTY_ARTICLE = { title: '', slug: '', kind: 'article', summary: '', body: '', cover: '', published: false }
 
 export default function ContentManager() {
   const [tab, setTab] = useState('drives')
@@ -144,7 +144,7 @@ export default function ContentManager() {
                         <span className="font-mono text-xs text-muted">
                           {kind === 'drive'
                             ? `${formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' })} / ${item.site} / ${item.photos.length} photos`
-                            : `${item.kind === 'awareness' ? 'Awareness' : 'Article'} / ${item.minutes} min / ${item.slug}`}
+                            : `${item.minutes} min read / ${item.slug}`}
                         </span>
                       </div>
                       <p className="mt-1 truncate font-medium">{item.title}</p>
@@ -346,25 +346,6 @@ function Editor({ kind, initial, onClose, onSaved }) {
             </>
           ) : (
             <>
-              <div className="mb-5">
-                <p className="mb-2 text-sm font-medium">Type</p>
-                <div className="flex gap-2">
-                  {[
-                    ['awareness', 'Awareness'],
-                    ['article', 'Article'],
-                  ].map(([k, label]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => set('kind')(k)}
-                      aria-pressed={v.kind === k}
-                      className={`rounded-full px-4 py-2 text-sm ring-1 ring-inset transition-colors ${v.kind === k ? 'bg-ink text-paper ring-ink' : 'text-ink-2 ring-line hover:ring-ink/50'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
               <Field
                 label="Web address"
                 value={v.slug}

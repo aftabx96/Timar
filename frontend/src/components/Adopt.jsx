@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Panel } from './DashboardShell'
 import { Button, Field, Pill } from './ui'
 import { api, formatDate, readImage } from '../lib/api'
 import { STANDARD_DRIVE } from '../lib/sites'
 import { CONFIRM_TIME, PAY_TO } from '../lib/payment'
 import { useConfirm } from './ConfirmDialog'
 import PayChoice from './PayChoice'
+import { PHOTOS, src, srcSet } from '../lib/fieldPhotos'
 
 /*
   Adopting mangroves. The adopter picks how many and places the adoption; it then waits for
@@ -19,21 +19,26 @@ import PayChoice from './PayChoice'
 
 export const PRICE = STANDARD_DRIVE.saplingCost
 const MAX = 10000
+const STEP = 5 // adopted in fives: 5, 10, 15 and so on
 const rs = (n) => `Rs. ${n.toLocaleString()}`
 
-// Choose how many mangroves and place the adoption. Calls onPlaced(adoption) once it is saved.
-export function AdoptPanel({ title = 'Choose how many', meta = 'Each adoption gets its own plot once planted.', start = 10, onPlaced, className = '' }) {
+const PRESETS = [5, 25, 100, 500]
+
+// Choose how many mangroves and place the adoption, beside the photo. Calls onPlaced(adoption).
+function AdoptHero({ cards, start = 10, onPlaced }) {
   const [qty, setQty] = useState(start)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dialog, confirm] = useConfirm()
   const n = Number(qty) || 0
-  const set = (v) => setQty(Math.max(1, Math.min(MAX, v)))
+  const set = (v) => setQty(Math.max(STEP, Math.min(MAX, Math.round(v / STEP) * STEP)))
+  const valid = n >= STEP && n % STEP === 0
+  const word = n === 1 ? 'mangrove' : 'mangroves'
 
   const place = async () => {
     const ok = await confirm({
-      title: `Adopt ${n.toLocaleString()} ${n === 1 ? 'mangrove' : 'mangroves'}?`,
-      body: 'Next you get a reference and the account details to pay by bank transfer or JazzCash. Nothing is charged now, and you can cancel until it is paid.',
+      title: `Adopt ${n.toLocaleString()} ${word}?`,
+      body: 'Next you choose how to pay. Nothing is charged now, and you can cancel until it is paid.',
       details: [
         ['Mangroves', n.toLocaleString()],
         ['Price each', rs(PRICE)],
@@ -56,48 +61,111 @@ export function AdoptPanel({ title = 'Choose how many', meta = 'Each adoption ge
     }
   }
 
+  const step = 'grid h-12 w-12 shrink-0 place-items-center rounded-full text-xl ring-1 ring-inset ring-ink/25 transition-colors hover:bg-ink hover:text-paper active:scale-95 disabled:opacity-30'
+
   return (
-    <Panel title={title} meta={meta} className={className}>
-      <div className="flex items-center justify-between rounded-2xl bg-paper-2 p-2">
-        <button onClick={() => set(n - 1)} className="h-12 w-12 rounded-xl bg-paper text-xl transition-transform active:scale-90" aria-label="Fewer">
-          −
-        </button>
-        <label className="text-center">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX}
-            value={qty}
-            onChange={(e) => setQty(e.target.value === '' ? '' : Math.min(MAX, Math.max(0, Math.floor(Number(e.target.value)))))}
-            onBlur={() => set(n)}
-            className="w-28 bg-transparent text-center font-display text-4xl tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            aria-label="How many mangroves"
-          />
-          <span className="block text-xs text-muted">{n === 1 ? 'mangrove' : 'mangroves'}</span>
-        </label>
-        <button onClick={() => set(n + 1)} className="h-12 w-12 rounded-xl bg-paper text-xl transition-transform active:scale-90" aria-label="More">
-          +
-        </button>
+    <section className="grid overflow-hidden rounded-[28px] border border-line bg-paper lg:grid-cols-[1fr_1.1fr]">
+      <figure className="relative aspect-square lg:aspect-auto">
+        <img
+          src={src(PHOTOS.seedlingHands, 1600)}
+          srcSet={srcSet(PHOTOS.seedlingHands)}
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          alt={PHOTOS.seedlingHands.alt}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: PHOTOS.seedlingHands.focus }}
+        />
+      </figure>
+
+      <div className="flex flex-col p-6 sm:p-8 xl:p-10">
+        <p className="text-sm text-muted">{rs(PRICE)} a mangrove</p>
+        <h2 className="mt-2 font-display text-[2.4rem] leading-[1.05] sm:text-[2.9rem]">
+          Put a mangrove
+          <br />
+          in the mud
+        </h2>
+        <p className="mt-4 max-w-md text-ink-2">
+          Each one is raised in the Rehri Goth nursery, planted by hand on a Saltwater Marina drive, and photographed from the same stake at every visit.
+        </p>
+
+        <div className="mt-auto pt-7">
+          <div className="flex items-center justify-between gap-4 border-b border-ink pb-4">
+            <button onClick={() => set(n - STEP)} disabled={n <= STEP} className={step} aria-label="5 fewer">
+              −
+            </button>
+            <label className="min-w-0 flex-1 text-center">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={STEP}
+                max={MAX}
+                step={STEP}
+                value={qty}
+                onChange={(e) => setQty(e.target.value === '' ? '' : Math.min(MAX, Math.max(0, Math.floor(Number(e.target.value)))))}
+                onBlur={() => set(n)}
+                className="w-full bg-transparent text-center font-display text-[3.75rem] leading-none tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                aria-label="How many mangroves"
+              />
+              <span className="mt-1 block text-sm text-muted">{word}, in fives</span>
+            </label>
+            <button onClick={() => set(n + STEP)} disabled={n >= MAX} className={step} aria-label="5 more">
+              +
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
+            {PRESETS.map((v) => (
+              <button
+                key={v}
+                onClick={() => set(v)}
+                aria-pressed={n === v}
+                className={`h-10 min-w-14 rounded-full px-4 text-sm tabular-nums transition-colors ${n === v ? 'bg-ink text-paper' : 'ring-1 ring-inset ring-line hover:ring-ink/40'}`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6 flex items-baseline justify-between gap-4">
+            <span className="text-ink-2">To pay</span>
+            <motion.span key={n} initial={{ opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-display text-4xl tabular-nums">
+              {rs(n * PRICE)}
+            </motion.span>
+          </div>
+          <Button className="mt-5 w-full" arrow loading={busy} disabled={!valid} onClick={place}>
+            Adopt {n.toLocaleString()} {word}
+          </Button>
+          <p className="mt-3 text-center text-sm text-muted">
+            {cards ? 'Pay by card or by bank transfer on the next step.' : 'Pay by bank transfer or JazzCash on the next step.'} Nothing is charged here.
+          </p>
+          {error ? <p className="mt-2 text-sm text-rust">{error}</p> : null}
+        </div>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {[5, 25, 100, 500].map((v) => (
-          <button key={v} onClick={() => set(v)} className={`rounded-full px-3 py-1 text-xs tabular-nums transition-colors ${n === v ? 'bg-ink text-paper' : 'bg-paper-2 text-ink-2 hover:text-ink'}`}>
-            {v}
-          </button>
-        ))}
-      </div>
-      <div className="mt-5 flex items-baseline justify-between text-sm">
-        <span className="text-muted">{rs(PRICE)} each</span>
-        <span className="font-display text-2xl">{rs(n * PRICE)}</span>
-      </div>
-      <Button className="mt-5 w-full" arrow loading={busy} disabled={n < 1} onClick={place}>
-        Adopt {n.toLocaleString()} {n === 1 ? 'mangrove' : 'mangroves'}
-      </Button>
-      <p className="mt-3 text-xs leading-relaxed text-muted">Next you choose how to pay: by card, or by bank transfer or JazzCash. Nothing is charged here.</p>
-      {error ? <p className="mt-2 text-sm text-rust">{error}</p> : null}
       {dialog}
-    </Panel>
+    </section>
+  )
+}
+
+// What an adoption goes through, from placing it to the photos.
+function NextSteps({ cards }) {
+  const steps = [
+    ['Adopt', 'You get a reference like TMR-0012.'],
+    ['Pay', cards ? `By card at once, or by transfer, confirmed ${CONFIRM_TIME}.` : `By bank or JazzCash, confirmed ${CONFIRM_TIME}.`],
+    ['Planted', 'They go into a plot on the next drive. You get its code and its place on the map.'],
+    ['Photographed', 'A volunteer photographs the plot from its marked stakes at every survey visit.'],
+  ]
+  return (
+    <section>
+      <h2 className="font-display text-2xl">What happens next</h2>
+      <ol className="mt-5 grid gap-x-8 gap-y-6 border-t border-ink pt-5 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map(([t, d], i) => (
+          <li key={t}>
+            <p className="font-display text-3xl leading-none text-ink-3">{i + 1}</p>
+            <p className="mt-3 font-medium">{t}</p>
+            <p className="mt-1 text-sm text-ink-2">{d}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -112,44 +180,30 @@ export function AdoptPage({ adoptions, reload, cards }) {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-      <AdoptPanel onPlaced={placed} />
+    <div className="space-y-10">
+      <AdoptHero cards={cards} onPlaced={placed} />
 
-      <Panel
-        className="xl:col-span-2"
-        title="How paying works"
-        meta={cards ? 'Pay by card and it is done straight away, or send the money by bank or JazzCash.' : 'You send the money yourself, the way you pay any bill.'}
-      >
-        <ol className="grid gap-px overflow-hidden border-y border-line bg-line sm:grid-cols-3">
-          {[
-            ['Adopt', 'Pick how many mangroves. Your adoption gets a reference like TMR-0012.'],
-            cards
-              ? ['Pay', 'By card on Stripe\'s secure page, or by bank or JazzCash with the reference in the note.']
-              : ['Transfer', 'Send the amount by bank or JazzCash and write the reference in the note.'],
-            ['Confirmed', cards ? `Card payments are confirmed at once; transfers ${CONFIRM_TIME}. Your plot appears once planted.` : `Saltwater Marina marks it paid ${CONFIRM_TIME}. Your plot appears once it is planted.`],
-          ].map(([t, d], i) => (
-            <li key={t} className="bg-paper py-5 pr-5 sm:pl-5 sm:first:pl-0">
-              <p className="font-mono text-xs text-muted">0{i + 1}</p>
-              <p className="mt-2 font-medium">{t}</p>
-              <p className="mt-1 text-sm text-ink-2">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </Panel>
+      {waiting.length ? (
+        <section>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-2xl">Waiting for payment</h2>
+            <p className="text-sm text-muted">
+              {waiting.length} {waiting.length === 1 ? 'adoption' : 'adoptions'}
+            </p>
+          </div>
+          <ul className="mt-5 space-y-4">
+            <AnimatePresence initial={false}>
+              {waiting.map((a) => (
+                <motion.li key={a.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                  <PaymentCard a={a} fresh={a.id === fresh} onCancelled={reload} cards={cards} />
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
+        </section>
+      ) : null}
 
-      <section className="xl:col-span-3">
-        <h2 className="font-medium">Waiting for payment</h2>
-        {adoptions && waiting.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing waiting. Adoptions you place show up here with the details to pay.</p> : null}
-        <ul className="mt-4 space-y-4">
-          <AnimatePresence initial={false}>
-            {waiting.map((a) => (
-              <motion.li key={a.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                <PaymentCard a={a} fresh={a.id === fresh} onCancelled={reload} cards={cards} />
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
-      </section>
+      <NextSteps cards={cards} />
     </div>
   )
 }
@@ -233,12 +287,12 @@ function PaymentCard({ a, fresh, onCancelled, cards }) {
       {cards ? <PayChoice value={method} onChange={setMethod} name={`pay-${a.id}`} /> : null}
 
       {byCard ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ink px-5 py-4 text-paper">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-paper-2 px-5 py-4">
           <div>
             <p className="font-medium">Pay {rs(a.amount)} by card</p>
-            <p className="mt-0.5 text-sm text-paper/75">On Stripe's secure payment page. Confirmed as soon as it goes through.</p>
+            <p className="mt-0.5 text-sm text-ink-2">On Stripe's secure payment page. Confirmed as soon as it goes through.</p>
           </div>
-          <Button variant="light" loading={paying} onClick={payByCard} arrow>
+          <Button loading={paying} onClick={payByCard} arrow>
             Pay {rs(a.amount)}
           </Button>
         </div>

@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { motion } from 'motion/react'
 import MyPlots from '../../components/MyPlots'
 import DashboardShell, { Panel, Stat, Upcoming } from '../../components/DashboardShell'
-import { Button, CountUp, Pill, Spinner } from '../../components/ui'
+import { Button, Pill, Spinner } from '../../components/ui'
 import { SALTWATER_MARINA, STANDARD_DRIVE } from '../../lib/sites'
 import { PHOTOS, src } from '../../lib/fieldPhotos'
 import { formatDate } from '../../lib/api'
@@ -12,6 +11,7 @@ import { HealthPanel, ImpactPanel, PlotsTable } from '../../components/FeaturePa
 import { STAFF_DRIVES, TRIPS } from '../../lib/previewData'
 import { AdoptPage } from '../../components/Adopt'
 import PaymentConfirmed from '../../components/PaymentConfirmed'
+import PlotHero from '../../components/PlotHero'
 import { TripsPage } from '../../components/Trips'
 
 /*
@@ -32,6 +32,7 @@ const monthYear = (iso) => formatDate(iso, { month: 'long', year: 'numeric' })
 export default function CompanyDashboard() {
   const { user } = useAuth()
   const [active, setActive] = useState('overview')
+  const [plotCode, setPlotCode] = useState(null) // the plot Plots opens on
   const section = NAV.find((n) => n.key === active)
   const company = user.profile?.company || 'Your company'
   const { adoptions, cards, error, reload } = useAdoptions()
@@ -45,9 +46,12 @@ export default function CompanyDashboard() {
       subtitle={active === 'overview' ? 'The mangroves your company adopted and the plots they went into.' : null}
     >
       {active === 'overview' ? (
-        <Overview adoptions={adoptions} error={error} />
+        <Overview adoptions={adoptions} error={error} onPlots={(code) => {
+            setPlotCode(code ?? null)
+            setActive('plots')
+          }} />
       ) : active === 'plots' ? (
-        <MyPlots />
+        <MyPlots start={plotCode} />
       ) : active === 'trips' ? (
         <TripsPage />
       ) : active === 'adopt' ? (
@@ -60,7 +64,7 @@ export default function CompanyDashboard() {
   )
 }
 
-function Overview({ adoptions, error }) {
+function Overview({ adoptions, error, onPlots }) {
   if (!adoptions) {
     return (
       <div className="flex justify-center py-20 text-ink-3">
@@ -73,39 +77,16 @@ function Overview({ adoptions, error }) {
   const total = plots.reduce((s, p) => s + p.quantity, 0)
   const spent = plots.reduce((s, p) => s + p.amount, 0)
   const sites = new Set(plots.map((p) => p.site)).size
-  const dates = plots.map((p) => p.since).sort()
   const latest = adoptions.find((a) => a.status === 'paid')
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-4">
       {error ? <p className="text-sm text-rust xl:col-span-4">{error}</p> : null}
-      <div className="rounded-[22px] bg-ink p-6 text-paper xl:col-span-2">
-        <p className="text-sm text-paper/75">Mangroves adopted by your company</p>
-        <p className="mt-3 font-display text-6xl leading-none">
-          <CountUp to={total} />
-        </p>
-        <p className="mt-3 text-sm text-paper/75">
-          {plots.length
-            ? `Planted across ${plots.length} ${plots.length === 1 ? 'plot' : 'plots'} on ${sites} ${sites === 1 ? 'site' : 'sites'}, ${dates.length > 1 ? `from ${monthYear(dates[0])} to ${monthYear(dates.at(-1))}` : `in ${monthYear(dates[0])}`}.`
-            : 'Nothing adopted yet. Adoptions appear here once they are paid.'}
-        </p>
-        {/* one segment per plot, sized by how many it holds */}
-        <div className="mt-6 flex h-2.5 gap-1">
-          {plots.map((p, i) => (
-            <motion.div
-              key={p.plot}
-              title={`${p.plot}: ${p.quantity.toLocaleString()}`}
-              className="h-full rounded-full bg-leaf-2"
-              style={{ flexGrow: p.quantity, transformOrigin: 'left' }}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 0.8, delay: 0.2 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            />
-          ))}
-        </div>
+      <PlotHero count={total} label={`mangroves adopted by your company${plots.length ? `, on ${sites} ${sites === 1 ? 'site' : 'sites'}` : ''}`} onOpen={onPlots} className="xl:col-span-3" />
+      <div className="stat-stack grid content-start gap-5 sm:grid-cols-2 xl:grid-cols-1">
+        <Stat label="Plots" value={plots.length} note={[...new Set(plots.map((p) => p.site))].join(', ') || 'None yet'} />
+        <Stat label="Contributed" value={`Rs. ${spent.toLocaleString()}`} note={latest ? `Last adoption ${formatDate(latest.createdAt, { day: 'numeric', month: 'short' })}` : 'Paid adoptions'} />
       </div>
-      <Stat label="Plots" value={plots.length} note={[...new Set(plots.map((p) => p.site))].join(', ') || 'None yet'} />
-      <Stat label="Contributed" value={`Rs. ${spent.toLocaleString()}`} note={latest ? `Last adoption ${formatDate(latest.createdAt, { day: 'numeric', month: 'short' })}` : 'Paid adoptions'} />
 
       <Panel className="xl:col-span-4" title="Your plots" meta="Paid adoptions, grouped by the plot they were planted in" pad={false}>
         <div className="overflow-x-auto px-2 pb-3 sm:px-3">

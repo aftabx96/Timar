@@ -27,7 +27,7 @@ export function LatestPlotPhotos({ onOpen, className = '' }) {
       className={className}
       title={latest ? `Latest photos, ${latest.code}` : 'Photo timeline'}
       meta={latest ? `${latest.title}, ${day(latest.dueOn)}. Taken from the same marked stakes at every visit.` : 'Photos from each survey visit appear here once a coordinator checks them.'}
-      action={onOpen ? <button onClick={onOpen} className="link-grow shrink-0 pb-0.5 text-sm font-medium">Full timeline</button> : null}
+      action={onOpen ? <button onClick={() => onOpen(latest?.code)} className="link-grow shrink-0 pb-0.5 text-sm font-medium">Full timeline</button> : null}
     >
       {!list ? (
         <div className="flex justify-center py-8 text-ink-3">

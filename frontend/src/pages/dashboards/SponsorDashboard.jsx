@@ -12,8 +12,10 @@ import { byPlot, plotSite, useAdoptions } from '../../lib/adoptions'
 import { FeedPanel, HealthPanel, ReportCutting } from '../../components/FeaturePanels'
 import { LatestPlotPhotos, PlotVisits } from '../../components/PlotPhotos'
 import PaymentConfirmed from '../../components/PaymentConfirmed'
+import PlotHero from '../../components/PlotHero'
 import { NextTrip, TripsPage, UpcomingTrips } from '../../components/Trips'
 import VolunteerApply from '../../components/VolunteerApply'
+import CompanyApply from '../../components/CompanyApply'
 
 /*
   Dashboard for public users. Everyone starts as a visitor; once they have paid for at least one
@@ -27,6 +29,7 @@ const VISITOR_NAV = [
   { key: 'adopt', label: 'Adopt a mangrove', glyph: 'plots', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips' },
   { key: 'volunteer', label: 'Volunteer', glyph: 'people' },
+  { key: 'company', label: 'For companies', glyph: 'reports', short: 'Company' },
 ]
 
 const ADOPTER_NAV = [
@@ -35,6 +38,7 @@ const ADOPTER_NAV = [
   { key: 'adopt', label: 'Adopt more', glyph: 'portfolio', short: 'Adopt' },
   { key: 'trips', label: 'Trips', glyph: 'trips' },
   { key: 'volunteer', label: 'Volunteer', glyph: 'people' },
+  { key: 'company', label: 'For companies', glyph: 'reports', short: 'Company' },
 ]
 
 const STATUS = { paid: ['leaf', 'Paid'], pending: ['muted', 'Waiting for payment'], refunded: ['rust', 'Refunded'] }
@@ -46,6 +50,7 @@ export default function SponsorDashboard() {
   const adopter = user.adopted > 0
   const nav = adopter ? ADOPTER_NAV : VISITOR_NAV
   const [active, setActive] = useState('overview')
+  const [plotCode, setPlotCode] = useState(null) // the plot My mangroves opens on
   const section = nav.find((n) => n.key === active) ?? nav[0]
   const { adoptions, cards, error, reload } = useAdoptions()
   const plots = adoptions ? byPlot(adoptions) : []
@@ -74,18 +79,23 @@ export default function SponsorDashboard() {
     >
       {section.key === 'overview' ? (
         adopter ? (
-          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} onAdopt={toAdopt} onTrips={toTrips} onMangroves={() => setActive('mangroves')} />
+          <AdopterOverview count={user.adopted} adoptions={adoptions} plots={plots} error={error} onAdopt={toAdopt} onTrips={toTrips} onMangroves={(code) => {
+              setPlotCode(code ?? null)
+              setActive('mangroves')
+            }} />
         ) : (
           <VisitorOverview onAdopt={toAdopt} onTrips={toTrips} />
         )
       ) : section.key === 'mangroves' ? (
-        <MyPlots />
+        <MyPlots start={plotCode} />
       ) : section.key === 'adopt' ? (
         <AdoptPage adoptions={adoptions} reload={reload} cards={cards} />
       ) : section.key === 'trips' ? (
         <TripsPage />
       ) : section.key === 'volunteer' ? (
         <VolunteerApply />
+      ) : section.key === 'company' ? (
+        <CompanyApply />
       ) : (
         <Upcoming section={section} />
       )}
@@ -143,10 +153,11 @@ function AdopterOverview({ count, adoptions, plots, error, onAdopt, onTrips, onM
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-      <div className="grid gap-5 sm:grid-cols-3 xl:col-span-3">
-        <Stat label="Mangroves adopted" value={count} note={first ? `Since ${formatDate(first.createdAt, { month: 'long', year: 'numeric' })}` : 'Paid adoptions'} />
+      <PlotHero count={count} label={count === 1 ? 'mangrove adopted' : 'mangroves adopted'} onOpen={onMangroves} className="xl:col-span-2" />
+      <div className="stat-stack grid content-start gap-5 sm:grid-cols-3 xl:grid-cols-1">
         <Stat label="Plots" value={adoptions ? plots.length : '...'} note={plots.length ? [...new Set(plots.map((p) => p.site))].join(', ') : 'Assigned once planted'} />
         <Stat label="Contributed" value={adoptions ? `Rs. ${spent.toLocaleString()}` : '...'} note={`Rs. ${PRICE} a mangrove`} />
+        <Stat label="Adopting since" value={first ? formatDate(first.createdAt, { month: 'short', year: 'numeric' }) : '...'} note="Your first paid adoption" />
       </div>
 
       {/* plots the mangroves went into */}
@@ -178,7 +189,7 @@ function AdopterOverview({ count, adoptions, plots, error, onAdopt, onTrips, onM
         {error ? <p className="text-sm text-rust">{error}</p> : null}
       </Panel>
 
-      <LatestDrive dark />
+      <LatestDrive />
 
       {/* every adoption, including ones still waiting for payment */}
       <Panel className="xl:col-span-3" title="Your adoptions" meta="Newest first" pad={false} action={<TextButton onClick={onAdopt}>Adopt more</TextButton>}>

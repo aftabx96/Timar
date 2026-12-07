@@ -45,7 +45,7 @@ export default function PlotPickerMap({ lat, lng, boundary, onChange }) {
 
   // the map, built once; clicks read the latest values from state.current
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, maxZoom: 19, minZoom: 8 })
+    const m = L.map(el.current, { zoomControl: false, maxZoom: 18, minZoom: 8 }) // the satellite images stop at 18; closer shows black
     L.control.zoom({ position: 'bottomright' }).addTo(m)
     L.control.scale({ metric: true, imperial: false, position: 'bottomleft', maxWidth: 140 }).addTo(m)
     m.attributionControl.setPrefix(false)
@@ -167,7 +167,7 @@ export default function PlotPickerMap({ lat, lng, boundary, onChange }) {
         </p>
       </div>
       <div className="overflow-hidden rounded-[16px] bg-ink">
-        <div ref={el} className={`sites-map h-[380px] w-full ${mode === 'outline' && points.length >= MIN_CORNERS ? '' : 'cursor-crosshair'}`} role="application" aria-label="Map for setting the plot's pin and outline" />
+        <div ref={el} className={`sites-map h-[340px] w-full ${mode === 'outline' && points.length >= MIN_CORNERS ? '' : 'cursor-crosshair'}`} role="application" aria-label="Map for setting the plot's pin and outline" />
       </div>
       {points.length >= 2 ? (
         <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-1 text-sm">

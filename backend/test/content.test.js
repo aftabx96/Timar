@@ -157,10 +157,8 @@ test('admin approves a volunteer request and the overview counts it', async () =
   const person = client()
   const signup = await person('POST', '/api/auth/signup', { name: 'Nida Ali', email: 'nida@timar.com', phone: '0300 1234567', password: 'Fieldtest42' })
   await person('POST', '/api/auth/verify', { email: 'nida@timar.com', code: signup.body.devCode })
-  await person('PUT', '/api/me/profile', {
-    role: 'volunteer',
-    details: { area: 'Kaderu Island', days: ['Sun'], emergency: '0321 7654321' },
-  })
+  await person('PUT', '/api/me/profile', { details: { city: 'Karachi' } })
+  await person('POST', '/api/me/volunteer-request', { area: 'Kaderu Island', days: ['Sun'], boat: 'No', emergency: '0321 7654321' })
 
   assert.equal((await person('GET', '/api/admin/volunteer-applications')).status, 403)
 

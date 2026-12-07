@@ -36,7 +36,7 @@ export default function PlotsMap({ plots, selectedId, onSelect, className = 'h-[
 
   // the map itself, built once
   useEffect(() => {
-    const m = L.map(el.current, { zoomControl: false, scrollWheelZoom: false, maxZoom: 19, minZoom: 8 })
+    const m = L.map(el.current, { zoomControl: false, scrollWheelZoom: false, maxZoom: 18, minZoom: 8 }) // the satellite images stop at 18
     L.control.zoom({ position: 'bottomright' }).addTo(m)
     m.attributionControl.setPrefix(false)
     L.tileLayer(PLOT_TILES, { attribution: PLOT_ATTRIBUTION, maxNativeZoom: 18 }).addTo(m)

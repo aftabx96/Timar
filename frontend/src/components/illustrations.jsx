@@ -87,7 +87,8 @@ const TONES = ['var(--color-leaf)', 'var(--color-ink-2)', 'var(--color-leaf-2)']
 export function MangroveForest({ className = '' }) {
   return (
     <motion.svg
-      viewBox="0 0 1200 220"
+      // starts above 0 so the tallest crowns have headroom and are never clipped
+      viewBox="0 -20 1200 240"
       preserveAspectRatio="xMidYMax slice"
       className={className}
       initial="hidden"

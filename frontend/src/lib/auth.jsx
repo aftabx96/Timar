@@ -141,7 +141,7 @@ export function AuthProvider({ children }) {
     return user
   }, [])
 
-  // body: { role, bio, photo, notify, details } as expected by PUT /api/me/profile
+  // body: { bio, photo, notify, details: { city, interests } } as expected by PUT /api/me/profile
   // fetch the user again, for example after a payment is confirmed and they become an adopter
   const refreshUser = useCallback(async () => {
     try {

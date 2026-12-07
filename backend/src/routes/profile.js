@@ -26,110 +26,32 @@ const photo = z
   .or(z.literal(''))
   .optional()
 
-const common = {
-  bio: z.string().trim().max(160).default(''),
-  photo,
-  notify: z.object({ surveys: z.boolean(), trips: z.boolean(), news: z.boolean() }).partial().default({}),
-}
-
-const body = z.discriminatedUnion('role', [
-  z.object({
-    role: z.literal('visitor'),
-    ...common,
-    details: z.object({
-      city: z.string().trim().min(1, 'Enter your city.').max(80),
-      interests: z.array(z.string().max(40)).max(10).default([]),
-    }),
-  }),
-  z.object({
-    role: z.literal('volunteer'),
-    ...common,
-    details: z.object({
-      area: z.enum(AREAS, { message: 'Pick the area closest to you.' }),
-      days: z.array(z.enum(DAYS)).min(1, 'Pick at least one day.'),
-      boat: z.enum(['Yes', 'No', 'A few times']).optional(),
-      emergency: z
-        .string()
-        .trim()
-        .refine((v) => v.replace(/\D/g, '').length >= 10, 'Enter a phone number for emergencies.'),
-    }),
-  }),
-  z.object({
-    role: z.literal('company'),
-    ...common,
-    details: z.object({
-      company: z.string().trim().min(2, 'Enter the company name.').max(120),
-      designation: z.string().trim().max(80).default(''),
-      industry: z.string().trim().min(1, 'Choose an industry.').max(60),
-      size: z.enum(['1 to 50', '51 to 200', '201 to 500', '500+'], { message: 'Choose a size.' }),
-    }),
-  }),
-])
-
 /*
-  Saves the profile setup answers.
-  - visitor: stays a visitor (adopting and booking need no approval).
-  - volunteer: stays a visitor and files a volunteer application. The role changes on approval (VLM).
-  - company: becomes a company account.
-  Staff roles (coordinator, admin) keep their role whatever is chosen here.
+  Saves profile setup, the screen after a new account is verified. Everyone starts as a visitor:
+  adopting and booking need no approval, volunteering is asked for later from the Volunteer tab,
+  and a company account is switched to later from the For companies tab. Staff keep their role.
 */
 router.put(
   '/profile',
   requireAuth,
   handle(async (req, res) => {
-    const input = body.parse(req.body)
-    const d = input.details
-    const db = await getDb()
-    const staff = ['coordinator', 'admin'].includes(req.user.role)
-
-    let role = req.user.role
-    if (!staff) {
-      if (input.role === 'company') role = 'company'
-      else if (req.user.role !== 'volunteer') role = 'visitor'
-    }
+    const input = z
+      .object({
+        bio: z.string().trim().max(160).default(''),
+        photo,
+        notify: z.object({ surveys: z.boolean(), trips: z.boolean(), news: z.boolean() }).partial().default({}),
+        details: DETAILS.visitor,
+      })
+      .parse(req.body)
     const notify = { ...req.user.profile.notify, ...input.notify }
-
-    const user = await db.tx(async (q) => {
-      await q(
-        `UPDATE users SET role = $2, profile_complete = true, bio = $3, photo = $4,
-           city = $5, interests = $6, company_name = $7, designation = $8, industry = $9, company_size = $10,
-           notify_surveys = $11, notify_trips = $12, notify_news = $13
-         WHERE id = $1`,
-        [
-          req.user.id,
-          role,
-          input.bio,
-          input.photo || null,
-          d.city ?? null,
-          d.interests ?? [],
-          d.company ?? null,
-          d.designation ?? null,
-          d.industry ?? null,
-          d.size ?? null,
-          notify.surveys,
-          notify.trips,
-          notify.news,
-        ],
-      )
-
-      // a volunteer application: update the pending one, or file a new one
-      if (input.role === 'volunteer' && role !== 'volunteer') {
-        const fields = [d.area, d.days, d.boat ?? null, d.emergency]
-        const updated = await q(
-          `UPDATE volunteer_applications SET area = $2, days = $3, boat = $4, emergency_phone = $5
-           WHERE user_id = $1 AND status = 'pending' RETURNING id`,
-          [req.user.id, ...fields],
-        )
-        if (!updated.rows.length) {
-          await q('INSERT INTO volunteer_applications (user_id, area, days, boat, emergency_phone) VALUES ($1, $2, $3, $4, $5)', [req.user.id, ...fields])
-          await notifyStaff(q, { title: 'New volunteer request', body: `${req.user.name} asked to volunteer near ${d.area}.`, link: 'volunteers' })
-        }
-      }
-
-      return loadUser(q, req.user.id)
-    })
-
-    res.json({ user })
+    const db = await getDb()
+    await db.query(
+      `UPDATE users SET profile_complete = true, bio = $2, photo = $3, city = $4, interests = $5,
+         notify_surveys = $6, notify_trips = $7, notify_news = $8
+       WHERE id = $1`,
+      [req.user.id, input.bio, input.photo || null, input.details.city, input.details.interests, notify.surveys, notify.trips, notify.news],
+    )
+    res.json({ user: await loadUser(db.query, req.user.id) })
   }),
 )
 
@@ -142,7 +64,12 @@ const INDUSTRIES = ['Manufacturing', 'Banking and finance', 'Telecom', 'Energy',
 const DETAILS = {
   visitor: z.object({
     city: z.string().trim().min(2, 'Enter the city you live in.').max(80, 'Keep the city under 80 characters.'),
-    interests: z.array(z.enum(INTERESTS)).max(INTERESTS.length).default([]),
+    // the fixed choices, plus at most one the person wrote under Other
+    interests: z
+      .array(z.string().trim().min(1).max(40, 'Keep your own interest under 40 characters.'))
+      .max(INTERESTS.length + 1)
+      .refine((list) => list.filter((i) => !INTERESTS.includes(i)).length <= 1, 'Write one interest of your own at most.')
+      .default([]),
   }),
   company: z.object({
     company: z.string().trim().min(2, 'Enter the company name.').max(120, 'Keep the company name under 120 characters.'),
@@ -242,6 +169,34 @@ router.post(
   }),
 )
 
+// Switching a personal account to a company account, from the For companies tab. It needs no
+// approval (setup never asked for one either). Mangroves already adopted stay on the account, and a
+// volunteer request still waiting is withdrawn, because volunteering is for personal accounts.
+router.post(
+  '/company-account',
+  requireAuth,
+  handle(async (req, res) => {
+    if (req.user.role === 'company') throw new ApiError(409, 'This is already a company account.', { code: 'already_company' })
+    if (req.user.role !== 'visitor') {
+      throw new ApiError(403, 'Only personal accounts can switch to a company account. Volunteer and staff accounts stay as they are.', { code: 'forbidden' })
+    }
+    const d = DETAILS.company.parse(req.body ?? {})
+    const db = await getDb()
+    const user = await db.tx(async (q) => {
+      await q(`UPDATE users SET role = 'company', company_name = $2, designation = $3, industry = $4, company_size = $5 WHERE id = $1`, [
+        req.user.id,
+        d.company,
+        d.designation,
+        d.industry,
+        d.size,
+      ])
+      await q(`DELETE FROM volunteer_applications WHERE user_id = $1 AND status = 'pending'`, [req.user.id])
+      return loadUser(q, req.user.id)
+    })
+    res.json({ user })
+  }),
+)
+
 // Changes the password. The current one is asked for again, so an open laptop is not enough.
 router.put(
   '/password',
@@ -326,7 +281,7 @@ router.post(
   requireRole('visitor', 'company'),
   handle(async (req, res) => {
     const { quantity } = z
-      .object({ quantity: z.coerce.number().int().min(1, 'Adopt at least one mangrove.').max(10_000, 'For more than 10,000 mangroves, please contact Saltwater Marina.') })
+      .object({ quantity: z.coerce.number().int().min(5, 'Adopt at least 5 mangroves.').multipleOf(5, 'Mangroves are adopted in fives: 5, 10, 15 and so on.').max(10_000, 'For more than 10,000 mangroves, please contact Saltwater Marina.') })
       .parse(req.body)
     const db = await getDb()
     const { rows } = await db.query(`INSERT INTO adoptions (user_id, quantity, amount_pkr) VALUES ($1, $2, $3) RETURNING *`, [req.user.id, quantity, quantity * PRICE])

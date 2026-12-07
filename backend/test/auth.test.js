@@ -77,21 +77,33 @@ test('sign up, wrong code, right code, then /me and profile setup', async () => 
   assert.equal(me.status, 200)
   assert.equal(me.body.user.email, 'a@timar.com')
 
-  const missing = await api('PUT', '/me/profile', { role: 'volunteer', details: { area: 'Ibrahim Hyderi', days: [], emergency: '0300' } })
+  const missing = await api('PUT', '/me/profile', { details: { city: '' } })
   assert.equal(missing.status, 400)
 
-  const profile = await api('PUT', '/me/profile', {
-    role: 'volunteer',
-    bio: 'Out most weekends',
-    notify: { news: true },
-    details: { area: 'Ibrahim Hyderi', days: ['Sat'], boat: 'Yes', emergency: '0321 7654321' },
-  })
+  // setup no longer asks for a kind of account: everyone starts as a visitor
+  const profile = await api('PUT', '/me/profile', { bio: 'Out most weekends', notify: { news: true }, details: { city: 'Karachi', interests: ['Trips'] } })
   assert.equal(profile.status, 200)
   assert.equal(profile.body.user.profileComplete, true)
-  assert.equal(profile.body.user.role, 'visitor') // VLM: role changes only on approval
-  assert.equal(profile.body.user.volunteerStatus, 'pending')
-  assert.equal(profile.body.user.profile.area, 'Ibrahim Hyderi')
-  assert.equal(profile.body.user.profile.emergency, '0321 7654321') // their own number, so they can edit it later
+  assert.equal(profile.body.user.role, 'visitor')
+  assert.equal(profile.body.user.profile.city, 'Karachi')
+
+  // interests: the fixed choices plus one written under Other
+  const own = await api('PUT', '/me/profile', { details: { city: 'Karachi', interests: ['Trips', ' Mangrove photography '] } })
+  assert.deepEqual(own.body.user.profile.interests, ['Trips', 'Mangrove photography'])
+  const two = await api('PUT', '/me/profile', { details: { city: 'Karachi', interests: ['Birds', 'Fishing'] } })
+  assert.equal(two.status, 400)
+  const long = await api('PUT', '/me/profile', { details: { city: 'Karachi', interests: ['x'.repeat(41)] } })
+  assert.equal(long.status, 400)
+  assert.equal(profile.body.user.volunteerStatus, null)
+
+  // a role sent by an old client is ignored, not used to make the account a company
+  const sneaky = await api('PUT', '/me/profile', { role: 'company', details: { city: 'Karachi' } })
+  assert.equal(sneaky.body.user.role, 'visitor')
+
+  const asked = await api('POST', '/me/volunteer-request', { area: 'Ibrahim Hyderi', days: ['Sat'], boat: 'Yes', emergency: '0321 7654321' })
+  assert.equal(asked.body.user.role, 'visitor') // VLM: role changes only on approval
+  assert.equal(asked.body.user.volunteerStatus, 'pending')
+  assert.equal(asked.body.user.profile.emergency, '0321 7654321') // their own number, so they can edit it later
 
   const db = await getDb()
   const { rows } = await db.query(`SELECT status, area, emergency_phone FROM volunteer_applications WHERE user_id = $1`, [ok.body.user.id])
@@ -211,7 +223,7 @@ test('volunteer later: a visitor who skipped it in setup can ask to volunteer fr
   const made = await api('POST', '/auth/signup', { name: 'Late Volunteer', email, phone: '0300 1234560', password: 'Mangrove2026' })
   const code = made.body.devCode
   assert.equal((await api('POST', '/auth/verify', { email, code })).status, 200)
-  await api('PUT', '/me/profile', { role: 'visitor', details: { city: 'Karachi', interests: [] } })
+  await api('PUT', '/me/profile', { details: { city: 'Karachi', interests: [] } })
 
   const bad = await api('POST', '/me/volunteer-request', { area: 'Nowhere', days: [], emergency: '1' })
   assert.equal(bad.status, 400)
@@ -227,4 +239,30 @@ test('volunteer later: a visitor who skipped it in setup can ask to volunteer fr
   const { rows } = await db.query(`SELECT count(*) AS n FROM volunteer_applications a JOIN users u ON u.id = a.user_id WHERE u.email = $1`, [email])
   assert.equal(Number(rows[0].n), 1)
 
+})
+
+test('company later: a visitor switches to a company account from the dashboard', async () => {
+  const api = client()
+  const email = 'later.company@example.com'
+  const made = await api('POST', '/auth/signup', { name: 'Sana Iqbal', email, phone: '0300 1234561', password: 'Mangrove2026' })
+  assert.equal((await api('POST', '/auth/verify', { email, code: made.body.devCode })).status, 200)
+  await api('PUT', '/me/profile', { details: { city: 'Karachi', interests: [] } })
+  await api('POST', '/me/volunteer-request', { area: 'Rehri Goth', days: ['Sat'], boat: 'No', emergency: '0321 1112224' })
+
+  const bad = await api('POST', '/me/company-account', { company: 'A', industry: 'Nothing', size: '7' })
+  assert.equal(bad.status, 400)
+  assert.equal(bad.body.error.field, 'company')
+
+  const done = await api('POST', '/me/company-account', { company: 'Indus Foods', designation: 'CSR lead', industry: 'Retail', size: '51 to 200' })
+  assert.equal(done.status, 200)
+  assert.equal(done.body.user.role, 'company')
+  assert.equal(done.body.user.profile.company, 'Indus Foods')
+  assert.equal(done.body.user.volunteerStatus, null) // the waiting volunteer request was withdrawn
+
+  assert.equal((await api('POST', '/me/company-account', { company: 'Indus Foods', industry: 'Retail', size: '51 to 200' })).status, 409)
+
+  // volunteers (and staff) cannot switch
+  const db = await getDb()
+  await db.query(`UPDATE users SET role = 'volunteer' WHERE email = $1`, [email])
+  assert.equal((await api('POST', '/me/company-account', { company: 'Indus Foods', industry: 'Retail', size: '51 to 200' })).status, 403)
 })

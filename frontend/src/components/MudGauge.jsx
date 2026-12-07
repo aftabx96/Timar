@@ -208,7 +208,7 @@ export default function MudGauge() {
           ))}
         </div>
 
-        <div className="relative mt-8 min-h-[280px] border-t border-ink pt-6">
+        <div className="relative mt-8 min-h-[240px] border-t border-ink pt-6">
           <AnimatePresence mode="wait">
             <motion.div
               key={way.key}
@@ -218,7 +218,7 @@ export default function MudGauge() {
               transition={{ duration: 0.4, ease }}
             >
               <p className="font-mono text-xs text-muted">{way.depthLabel}</p>
-              <h3 className="mt-2 font-display text-[clamp(1.9rem,3.4vw,2.6rem)] leading-[1.05]">{way.title}</h3>
+              <h3 className="mt-2 font-display text-[clamp(1.6rem,2.6vw,2.1rem)] leading-[1.05]">{way.title}</h3>
               <p className="mt-4 max-w-lg leading-relaxed text-ink-2">{way.body}</p>
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
                 {way.facts.map((f) => (

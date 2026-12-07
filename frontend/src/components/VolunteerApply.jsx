@@ -9,8 +9,8 @@ import { AREAS, BOAT, DAYS } from '../lib/profileOptions'
 import { PHOTOS, src } from '../lib/fieldPhotos'
 
 /*
-  The Volunteer tab for visitors and adopters who did not pick volunteer in profile setup: the same
-  questions as setup (area, days, boat, emergency number). The request goes to Saltwater Marina; while
+  The Volunteer tab for visitors and adopters. Setup does not ask about volunteering, so this is where
+  a person asks: nearest area, free days, boat experience and an emergency number. The request goes to Saltwater Marina; while
   it waits it can be updated, and after a decline a new one can be sent. Once approved, the person
   becomes a volunteer and gets the volunteer dashboard.
 */
@@ -112,10 +112,10 @@ export default function VolunteerApply() {
         ) : null}
 
         {editing ? (
-          <Panel title={status === 'pending' ? 'Change your request' : 'Ask to volunteer'} meta="The same questions as profile setup. You can change them until it is approved.">
+          <Panel title={status === 'pending' ? 'Change your request' : 'Ask to volunteer'} meta="You can change these until the request is approved.">
             <form onSubmit={send} noValidate>
               <ChipGroup label="Nearest area" options={AREAS} value={data.area ? [data.area] : []} onToggle={(v) => set('area', v)} error={errors.area} />
-              <ChipGroup label="Days you are usually free" options={DAYS} value={data.days} onToggle={toggleDay} error={errors.days} mono />
+              <ChipGroup label="Days you are usually free" options={DAYS} value={data.days} onToggle={toggleDay} error={errors.days} />
               <ChipGroup label="Have you been out on a boat in the creeks before?" options={BOAT} value={data.boat ? [data.boat] : []} onToggle={(v) => set('boat', v)} error={errors.boat} />
               <Field
                 label="Emergency contact number"

@@ -14,11 +14,14 @@ import { UpcomingTrips } from '../../components/Trips'
 import TripsManager from '../../components/admin/TripsManager'
 import SurveysManager, { SurveysToCheck } from '../../components/admin/SurveysManager'
 import VolunteersList from '../../components/admin/VolunteersList'
+import NeedsYou from '../../components/NeedsYou'
 
 /*
   Saltwater Marina admin. Adoptions, volunteers, users, content and the top numbers come from the
   database. Plots, surveys, trips and the monitoring panels read lib/previewData.js until they are built.
 */
+
+const say = (n, one, many) => (n === 1 ? one : many)
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -81,11 +84,9 @@ export default function AdminDashboard() {
     load()
   }
 
-  const openAlerts = ALERTS.filter((a) => a.status === 'open').length
   const counts = { volunteers: requests?.length, payments: overview?.proofsToCheck, adoptions: overview?.needsPlot, surveys: overview ? overview.surveysToCheck + overview.surveyRequests : 0 }
   const nav = SECTIONS.map((s) => (counts[s.key] ? { ...s, count: counts[s.key] } : s))
   const section = nav.find((n) => n.key === active)
-  const todo = overview && requests ? requests.length + overview.proofsToCheck + overview.needsPlot + overview.surveysToCheck + overview.surveyRequests + openAlerts : null
 
   return (
     <DashboardShell
@@ -93,7 +94,7 @@ export default function AdminDashboard() {
       active={active}
       onNavigate={(k) => go(k, k === 'payments' ? 'proof' : k === 'adoptions' ? 'needs-plot' : null)}
       title={active === 'overview' ? undefined : section.label}
-      subtitle={active !== 'overview' || todo === null ? null : todo ? `${todo} ${todo === 1 ? 'thing needs' : 'things need'} your attention.` : 'Nothing is waiting on you.'}
+      subtitle={null}
     >
       {error ? (
         <p role="alert" className="mb-5 rounded-2xl bg-rust-pale px-4 py-3 text-sm text-rust">
@@ -136,33 +137,34 @@ function Overview({ overview, requests, onDecided, go }) {
     )
   }
   const o = overview
+  const openAlerts = ALERTS.filter((a) => a.status === 'open').length
   const year = new Date().getFullYear()
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-4">
+      <NeedsYou
+        className="xl:col-span-4"
+        empty="Payments, volunteer requests and surveys show up here when they need you."
+        items={[
+          { key: 'proofs', n: o.proofsToCheck, label: say(o.proofsToCheck, 'Payment proof to check', 'Payment proofs to check'), sub: 'Receipt screenshots from adopters', go: 'Check', action: () => go('payments', 'proof') },
+          { key: 'plot', n: o.needsPlot, label: say(o.needsPlot, 'Paid adoption without a plot', 'Paid adoptions without a plot'), sub: 'Give them a plot after planting', go: 'Assign', action: () => go('adoptions', 'needs-plot') },
+          { key: 'volunteers', n: requests.length, label: say(requests.length, 'Volunteer request to answer', 'Volunteer requests to answer'), go: 'Read', action: () => go('volunteers') },
+          { key: 'asked', n: o.surveyRequests, label: say(o.surveyRequests, 'Survey request from an adopter', 'Survey requests from adopters'), go: 'Open', action: () => go('surveys') },
+          { key: 'check', n: o.surveysToCheck, label: say(o.surveysToCheck, 'Survey to check', 'Surveys to check'), sub: 'Stake photos sent by volunteers', go: 'Check', action: () => go('surveys') },
+          { key: 'late', n: o.surveysOverdue, label: say(o.surveysOverdue, 'Survey is late', 'Surveys are late'), sub: 'Past the due date with a volunteer', late: true, go: 'Open', action: () => go('surveys') },
+          { key: 'alerts', n: openAlerts, label: say(openAlerts, 'New satellite alert', 'New satellite alerts'), sub: 'See Satellite alerts below' },
+          { key: 'drafts', n: o.drafts, label: say(o.drafts, 'Unpublished draft in Content', 'Unpublished drafts in Content'), go: 'Open', action: () => go('content') },
+        ]}
+      />
+
       <Stat label="Mangroves adopted" value={o.adopted.toLocaleString()} note="Paid adoptions" />
       <Stat label="Raised" value={`Rs. ${o.raised.toLocaleString()}`} note="From paid adoptions" />
       <Stat label="Volunteers" value={o.volunteers} note={`${o.pendingVolunteers} asking to join`} />
       <Stat label="Accounts" value={o.users} note={`${o.newUsers} new this month`} />
       <Stat label="Plots" value={o.plots} note={`${o.seedlings.toLocaleString()} seedlings mapped`} />
-      <Stat label="Surveys to check" value={o.surveysToCheck} note={o.surveysOverdue ? `${o.surveysOverdue} late with volunteers` : 'Stake photos waiting'} tone={o.surveysToCheck ? 'rust' : undefined} />
+      <Stat label="Surveys to check" value={o.surveysToCheck} note={o.surveysOverdue ? `${o.surveysOverdue} late with volunteers` : 'Stake photos waiting'} />
       <Stat label="Trips this month" value={o.tripsThisMonth} note={`${o.seatsComing.toLocaleString()} seats booked ahead`} />
       <Stat label="Satellite alerts" value={ALERTS.filter((a) => a.status !== 'cleared').length} note="Open or being checked" />
-
-      <Attention
-        className="xl:col-span-2"
-        items={[
-          { n: requests.length, one: 'volunteer request to answer', many: 'volunteer requests to answer', action: () => go('volunteers') },
-          { n: o.proofsToCheck, one: 'payment proof to check', many: 'payment proofs to check', action: () => go('payments', 'proof') },
-          { n: o.pendingPayments, one: 'adoption waiting for payment', many: 'adoptions waiting for payment', action: () => go('payments', 'pending') },
-          { n: o.needsPlot, one: 'paid adoption without a plot', many: 'paid adoptions without a plot', action: () => go('adoptions', 'needs-plot') },
-          { n: o.surveyRequests, one: 'survey request from an adopter', many: 'survey requests from adopters', action: () => go('surveys') },
-          { n: o.surveysToCheck, one: 'survey waiting for your check', many: 'surveys waiting for your check', action: () => go('surveys') },
-          { n: o.surveysOverdue, one: 'survey late with a volunteer', many: 'surveys late with volunteers', action: () => go('surveys') },
-          { n: ALERTS.filter((a) => a.status === 'open').length, one: 'new satellite alert', many: 'new satellite alerts' },
-          { n: o.drafts, one: 'unpublished draft in Content', many: 'unpublished drafts in Content', action: () => go('content') },
-        ]}
-      />
 
       <VolunteerRequests requests={requests} onDecided={onDecided} limit={2} onSeeAll={() => go('volunteers')} className="xl:col-span-2" />
 
@@ -184,35 +186,6 @@ function Overview({ overview, requests, onDecided, go }) {
       <PlotsTable className="xl:col-span-4" title="Plots" />
       <AuditPanel className="xl:col-span-4" />
     </div>
-  )
-}
-
-// A short to do list built from the numbers above. Each row jumps to the place to deal with it.
-function Attention({ items, className = '' }) {
-  const open = items.filter((i) => i.n > 0)
-  return (
-    <Panel className={className} title="Needs your attention" meta={open.length ? null : 'All clear.'}>
-      <ul className="-mx-2">
-        {items.map((i, k) => (
-          <motion.li
-            key={i.one}
-            initial={{ clipPath: 'inset(0 100% 0 0)' }}
-            animate={{ clipPath: 'inset(0 0% 0 0)' }}
-            transition={{ duration: 0.5, delay: k * 0.06, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <button
-              onClick={i.action}
-              disabled={!i.n || !i.action}
-              className="group flex w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-paper-2 disabled:pointer-events-none"
-            >
-              <span className={`w-10 shrink-0 font-display text-2xl leading-none tabular-nums ${i.n ? 'text-rust' : 'text-ink-3'}`}>{i.n}</span>
-              <span className={`flex-1 text-sm ${i.n ? 'text-ink' : 'text-muted'}`}>{i.n === 1 ? i.one : i.many}</span>
-              {i.n && i.action ? <span className="text-ink-2 transition-transform duration-300 group-hover:translate-x-1">→</span> : null}
-            </button>
-          </motion.li>
-        ))}
-      </ul>
-    </Panel>
   )
 }
 

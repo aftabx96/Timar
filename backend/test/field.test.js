@@ -131,10 +131,11 @@ test('adoptions: adopters place them, pay by transfer with a reference, and can 
 
   const company = await signedIn('company@timar.com')
   assert.equal((await company('POST', '/api/me/adoptions', { quantity: 0 })).status, 400)
-  const placed = await company('POST', '/api/me/adoptions', { quantity: 12 })
+  assert.equal((await company('POST', '/api/me/adoptions', { quantity: 12 })).status, 400) // in fives only
+  const placed = await company('POST', '/api/me/adoptions', { quantity: 15 })
   assert.equal(placed.status, 201)
   assert.equal(placed.body.adoption.status, 'pending')
-  assert.equal(placed.body.adoption.amount, 3600) // Rs. 300 a mangrove
+  assert.equal(placed.body.adoption.amount, 4500) // Rs. 300 a mangrove
   assert.match(placed.body.adoption.reference, /^TMR-\d{4,}$/)
   const mine = (await company('GET', '/api/me/adoptions')).body.adoptions
   assert.equal(mine[0].id, placed.body.adoption.id) // newest first
@@ -179,7 +180,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 test('payment proof: the adopter sends a transaction ID and receipt, staff accept or turn it down', async () => {
   const sponsor = await signedIn('sponsor@timar.com')
-  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 3 })).body
+  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 5 })).body
   assert.equal(adoption.proof.sentAt, null)
   const proof = `/api/me/adoptions/${adoption.id}/proof`
 
@@ -307,7 +308,7 @@ test('profile: changing the password needs the current one', async () => {
 test('plots: a later adoption goes into the adopter own plot or a new one, never someone else', async () => {
   const sponsor = await signedIn('sponsor@timar.com')
   const admin = await signedIn('admin@timar.com')
-  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 7 })).body
+  const { adoption } = (await sponsor('POST', '/api/me/adoptions', { quantity: 10 })).body
   const plotUrl = `/api/admin/adoptions/${adoption.id}/plot`
   assert.equal((await admin('PUT', plotUrl, { plot: 'KD-014' })).status, 400) // not paid yet
   assert.equal((await admin('POST', `/api/admin/adoptions/${adoption.id}/paid`)).status, 204)
@@ -325,7 +326,7 @@ test('plots: a later adoption goes into the adopter own plot or a new one, never
   assert.equal(added.status, 200)
   assert.equal(added.body.added, true)
   const after = (await admin('GET', '/api/plots')).body.plots.find((p) => p.code === 'KD-014')
-  assert.equal(after.seedlings, before + 7)
+  assert.equal(after.seedlings, before + 10)
   assert.equal(after.adopter, 'Ayesha Siddiqui') // still one owner
 
   const mine = (await sponsor('GET', '/api/me/adoptions')).body.adoptions.find((a) => a.id === adoption.id)

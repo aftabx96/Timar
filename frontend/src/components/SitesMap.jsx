@@ -86,7 +86,7 @@ export default function SitesMap() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:gap-8">
       <div className="relative overflow-hidden rounded-[24px] bg-ink">
-        <div ref={el} className="sites-map h-[420px] w-full sm:h-[520px]" role="region" aria-label="Satellite map of mangrove sites on the Karachi coast" />
+        <div ref={el} className="sites-map h-[380px] w-full sm:h-[440px]" role="region" aria-label="Satellite map of mangrove sites on the Karachi coast" />
         <button
           onClick={showCoast}
           className="absolute left-3 top-3 z-[500] rounded-full bg-paper px-3.5 py-2 text-xs font-medium text-ink transition-transform active:scale-95"

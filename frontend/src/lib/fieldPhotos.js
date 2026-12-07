@@ -44,6 +44,8 @@ export const PHOTOS = {
   crab: { file: 'dsc02080', time: '12:00', ratio: 1.5, focus: '45% 50%', alt: 'Hands holding a mud crab by the creek' },
   jetty: { file: 'dsc02124', time: '13:19', ratio: 1.5, focus: '50% 55%', alt: 'Wooden boats tied up at the jetty' },
   team: { file: 'dsc02120', time: '13:12', ratio: 1.5, focus: '38% 60%', alt: 'Volunteers sitting together on a fishing boat, heading out through the creek' },
+  // phone photo, square, 1280 px at most (the "1600" file is the full size)
+  seedlingHands: { file: 'seedling-hands', ratio: 1, focus: '50% 62%', alt: 'Cupped hands holding wet sand with young mangrove seedlings sprouting from it' },
   walking: { file: 'dsc02067', time: '11:41', ratio: 1.5, focus: '50% 60%', alt: 'Two people walking away across the mud flat toward a mangrove line' },
 }
 

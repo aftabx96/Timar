@@ -1,4 +1,6 @@
-import { motion } from 'motion/react'
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { Field } from './ui'
 
 // Form controls shared by profile setup and the profile page.
 
@@ -52,5 +54,54 @@ export function Toggle({ label, on, onChange }) {
         />
       </button>
     </label>
+  )
+}
+
+/*
+  Interests: the fixed choices plus Other, which opens a box to write your own. What they write is
+  saved as one more entry in the same list, so a written interest comes back as text that is not
+  one of the choices, and the box opens again with it.
+*/
+export function InterestPicker({ label, options, value, onChange, error }) {
+  const written = value.find((v) => !options.includes(v)) ?? ''
+  const picked = value.filter((v) => options.includes(v))
+  const [open, setOpen] = useState(written !== '')
+  const withWritten = (list, text) => (text.trim() ? [...list, text] : list)
+
+  const toggle = (o) => {
+    if (o === 'Other') {
+      if (open) onChange(picked)
+      setOpen(!open)
+      return
+    }
+    onChange(withWritten(picked.includes(o) ? picked.filter((x) => x !== o) : [...picked, o], written))
+  }
+
+  return (
+    <>
+      <ChipGroup label={label} options={[...options, 'Other']} value={open ? [...picked, 'Other'] : picked} onToggle={toggle} error={error} />
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            initial={{ height: 0, clipPath: 'inset(0 -8px 100% -8px)' }}
+            animate={{ height: 'auto', clipPath: 'inset(0 -8px 0% -8px)' }}
+            exit={{ height: 0, clipPath: 'inset(0 -8px 100% -8px)' }}
+            transition={{ duration: 0.3, ease }}
+            className="-mt-3"
+          >
+            <Field
+              label="Your own interest"
+              placeholder="Mangrove photography"
+              maxLength={40}
+              autoFocus
+              value={written}
+              onChange={(e) => onChange(withWritten(picked, e.target.value))}
+              hint="A few words is enough."
+              className="max-w-sm pb-3"
+            />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </>
   )
 }

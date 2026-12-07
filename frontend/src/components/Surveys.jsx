@@ -282,39 +282,3 @@ function SentSurvey({ s }) {
     </article>
   )
 }
-
-// Overview card: the next survey to do, or that there is none.
-export function NextSurvey({ surveys, onOpen, className = '' }) {
-  const next = (surveys ?? []).filter((s) => ['assigned', 'returned'].includes(s.status)).sort((a, b) => (a.dueOn < b.dueOn ? -1 : 1))[0]
-  if (!surveys) return null
-  if (!next) {
-    return (
-      <Panel className={className} title="Next survey" meta="Photo surveys assigned to you appear here.">
-        <p className="text-sm text-ink-2">Nothing to do right now.</p>
-      </Panel>
-    )
-  }
-  return (
-    <button onClick={onOpen} className={`block rounded-[22px] bg-ink p-6 text-left text-paper ${className}`}>
-      <p className="eyebrow !text-paper/70">{next.status === 'returned' ? 'Sent back to you' : 'Next survey'}</p>
-      <p className="mt-3 font-display text-4xl leading-none">{next.plot.code}</p>
-      <p className="mt-2 text-paper/80">
-        {next.plot.site}
-        {next.plot.location ? `, ${next.plot.location}` : ''}
-      </p>
-      <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-        <div>
-          <dt className="text-paper/65">Due</dt>
-          <dd className={`mt-0.5 font-medium ${next.overdue ? 'text-rust-pale' : ''}`}>{dueDay(next.dueOn)}</dd>
-        </div>
-        <div>
-          <dt className="text-paper/65">Photos</dt>
-          <dd className="mt-0.5 font-medium">
-            {next.photos.length} of {STAKES.length} stakes
-          </dd>
-        </div>
-      </dl>
-      <p className="mt-5 text-sm underline underline-offset-4">Open the survey</p>
-    </button>
-  )
-}
