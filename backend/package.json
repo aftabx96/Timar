@@ -10,7 +10,8 @@
     "seed": "node --env-file-if-exists=.env src/db/seed.js",
     "test": "node --test test/*.test.js",
     "db:check": "node --env-file-if-exists=.env scripts/db-check.js",
-    "mail:test": "node --env-file-if-exists=.env scripts/mail-test.js"
+    "mail:test": "node --env-file-if-exists=.env scripts/mail-test.js",
+    "uploads:import": "node --env-file-if-exists=.env scripts/import-uploads.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.17",

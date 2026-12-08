@@ -5,7 +5,7 @@ import { getDb } from '../db/index.js'
 import { ApiError, handle } from '../lib/errors.js'
 import { loadUser } from '../lib/users.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
-import { RECEIPT_DIR, imageData, saveImage } from './uploads.js'
+import { imageData, saveImage, sendImage } from './uploads.js'
 import { BCRYPT_ROUNDS, password, phone } from './auth.js'
 import { cardsOff, cardsOn, createCheckout, getCheckout, returnTo } from '../lib/stripe.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
@@ -318,7 +318,7 @@ router.put(
     const a = (await db.query('SELECT status FROM adoptions WHERE id = $1 AND user_id = $2', [id, req.user.id])).rows[0]
     if (!a) throw noAdoption()
     if (a.status !== 'pending') throw new ApiError(409, `${reference(id)} is already ${a.status}, so no proof is needed.`, { code: 'not_pending' })
-    const file = saveImage(receipt, RECEIPT_DIR, 'receipt')
+    const file = await saveImage(db.query, receipt, { field: 'receipt', hidden: true })
     const { rows } = await db.query(
       `UPDATE adoptions SET transaction_id = $2, receipt = $3, proof_sent_at = now(), rejected_note = NULL
        WHERE id = $1 RETURNING *`,
@@ -409,7 +409,7 @@ router.get(
     const db = await getDb()
     const a = (await db.query('SELECT receipt FROM adoptions WHERE id = $1 AND user_id = $2', [adoptionId(req), req.user.id])).rows[0]
     if (!a?.receipt) throw new ApiError(404, 'No receipt was sent for this adoption.', { code: 'not_found' })
-    res.set('Cache-Control', 'private, max-age=3600').sendFile(a.receipt, { root: RECEIPT_DIR })
+    await sendImage(res, a.receipt, { hidden: true })
   }),
 )
 

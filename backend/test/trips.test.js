@@ -11,10 +11,6 @@ process.env.PGLITE_DIR = 'memory://'
 process.env.DATABASE_URL = ''
 process.env.SMTP_HOST = ''
 process.env.STRIPE_SECRET_KEY = ''
-const { mkdtempSync } = await import('node:fs')
-const { tmpdir } = await import('node:os')
-const { join } = await import('node:path')
-process.env.RECEIPT_DIR = mkdtempSync(join(tmpdir(), 'timar-trip-receipts-'))
 
 const { createApp } = await import('../src/app.js')
 const { migrate } = await import('../src/db/migrate.js')

@@ -1,8 +1,5 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
 /*
   Photo surveys from start to end: staff assign one, the volunteer uploads a photo per stake and
@@ -13,7 +10,6 @@ process.env.NODE_ENV = 'test'
 process.env.PGLITE_DIR = 'memory://'
 process.env.DATABASE_URL = ''
 process.env.SMTP_HOST = ''
-process.env.UPLOAD_DIR = mkdtempSync(join(tmpdir(), 'timar-survey-photos-'))
 
 const { createApp } = await import('../src/app.js')
 const { migrate } = await import('../src/db/migrate.js')

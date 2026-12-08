@@ -4,7 +4,7 @@ import { getDb } from '../db/index.js'
 import { ApiError, badRequest, conflict, handle } from '../lib/errors.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
-import { UPLOAD_DIR, imageData, saveImage } from './uploads.js'
+import { imageData, saveImage } from './uploads.js'
 import { notify, notifyStaff } from '../lib/notify.js'
 import { volunteerRecord } from '../lib/hours.js'
 
@@ -112,7 +112,7 @@ router.put(
     const db = await getDb()
     const s = await mine(db, req)
     editable(s)
-    const src = `/uploads/${saveImage(data, UPLOAD_DIR, 'data')}`
+    const src = `/uploads/${await saveImage(db.query, data)}`
     const photos = (s.photos ?? []).filter((p) => p.stake !== stake.data).concat({ src, stake: stake.data, note })
     await db.query('UPDATE surveys SET photos = $2::jsonb WHERE id = $1', [s.id, JSON.stringify(photos)])
     res.json({ survey: surveyOut((await db.query(`${LIST} WHERE s.id = $1`, [s.id])).rows[0]) })

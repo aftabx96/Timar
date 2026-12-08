@@ -4,7 +4,7 @@ import { getDb } from '../db/index.js'
 import { ApiError, badRequest, conflict, forbidden, handle } from '../lib/errors.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { adoptionOut as ownAdoption, reference } from './profile.js'
-import { RECEIPT_DIR } from './uploads.js'
+import { sendImage } from './uploads.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
 import { notify } from '../lib/notify.js'
 import { volunteerRecord } from '../lib/hours.js'
@@ -285,7 +285,7 @@ router.get(
     const db = await getDb()
     const a = (await db.query('SELECT receipt FROM adoptions WHERE id = $1', [readId(req)])).rows[0]
     if (!a?.receipt) throw notFound('No receipt was sent for this adoption.')
-    res.set('Cache-Control', 'private, max-age=3600').sendFile(a.receipt, { root: RECEIPT_DIR })
+    await sendImage(res, a.receipt, { hidden: true })
   }),
 )
 

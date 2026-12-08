@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import express from 'express'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
@@ -9,12 +11,16 @@ import { label } from './lib/formErrors.js'
 import authRoutes from './routes/auth.js'
 import profileRoutes from './routes/profile.js'
 import { adminContent, publicContent } from './routes/content.js'
-import uploadRoutes, { UPLOAD_DIR } from './routes/uploads.js'
+import uploadRoutes, { publicImages } from './routes/uploads.js'
 import adminRoutes from './routes/admin.js'
 import plotRoutes from './routes/plots.js'
 import tripRoutes from './routes/trips.js'
 import surveyRoutes from './routes/surveys.js'
 import notificationRoutes from './routes/notifications.js'
+
+// The built website (npm run build in frontend/). When it exists, this server hands it out too,
+// so the whole of Timar runs as one service on one address and the session cookie stays first party.
+const WEB_DIR = fileURLToPath(new URL('../../frontend/dist', import.meta.url))
 
 // the form field an issue belongs to: the last named key in its path, not an array index
 const fieldOf = (path) => [...path].reverse().find((k) => typeof k === 'string')
@@ -22,9 +28,17 @@ const fieldOf = (path) => [...path].reverse().find((k) => typeof k === 'string')
 export function createApp() {
   const app = express()
 
-  app.set('trust proxy', 'loopback') // the Vite dev proxy and a production reverse proxy sit on loopback
+  // in development the Vite proxy sits on loopback; in production the host's one proxy sits in front
+  app.set('trust proxy', config.isProd ? 1 : 'loopback')
   app.disable('x-powered-by')
-  app.use(helmet())
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        // helmet's defaults, plus the two satellite tile servers the maps load their images from
+        directives: { 'img-src': ["'self'", 'data:', 'blob:', 'https://tiles.maps.eox.at', 'https://server.arcgisonline.com'] },
+      },
+    }),
+  )
   app.use(express.json({ limit: '8mb' }))
   app.use(cookieParser())
 
@@ -59,11 +73,23 @@ export function createApp() {
   app.use('/api/admin', adminContent)
   app.use('/api/admin', adminRoutes)
   app.use('/api/uploads', uploadRoutes)
-  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: false }))
+  app.get('/uploads/:name', publicImages)
 
   app.use('/api', (req, res) =>
     res.status(404).json({ error: { message: `The server has no ${req.method} ${req.originalUrl.split('?')[0]}. The page may be out of date; reload it.`, code: 'not_found' } }),
   )
+
+  // the website: files with a hash in their name never change, so they can be kept for a year;
+  // any other path is a page of the app, which the browser router draws from index.html
+  if (existsSync(WEB_DIR)) {
+    app.use(
+      express.static(WEB_DIR, {
+        index: false,
+        setHeaders: (res, path) => res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache'),
+      }),
+    )
+    app.get('*', (req, res) => res.setHeader('Cache-Control', 'no-cache').sendFile('index.html', { root: WEB_DIR }))
+  }
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

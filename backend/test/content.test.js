@@ -1,15 +1,10 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 
 process.env.NODE_ENV = 'test'
 process.env.PGLITE_DIR = 'memory://'
 process.env.DATABASE_URL = ''
 process.env.SMTP_HOST = ''
-const uploads = mkdtempSync(join(tmpdir(), 'timar-uploads-'))
-process.env.UPLOAD_DIR = uploads
 
 const { createApp } = await import('../src/app.js')
 const { migrate } = await import('../src/db/migrate.js')
@@ -32,7 +27,6 @@ before(async () => {
 after(async () => {
   server.close()
   await closeDb()
-  rmSync(uploads, { recursive: true, force: true })
 })
 
 function client() {
@@ -144,8 +138,16 @@ test('uploads accept real images only', async () => {
   const ok = await admin('POST', '/api/uploads', { data: `data:image/png;base64,${png}` })
   assert.equal(ok.status, 201)
   assert.match(ok.body.url, /^\/uploads\/[\w-]+\.png$/)
+  // it comes back from the images table byte for byte, as a PNG
   const served = await fetch(base + ok.body.url)
   assert.equal(served.status, 200)
+  assert.equal(served.headers.get('content-type'), 'image/png')
+  assert.equal(Buffer.from(await served.arrayBuffer()).toString('base64'), png)
+
+  // a private picture (a payment receipt) is never handed out at the public address
+  const { getDb } = await import('../src/db/index.js')
+  await (await getDb()).query('INSERT INTO images (name, data, private) VALUES ($1, $2, true)', ['secret-receipt.png', Buffer.from(png, 'base64')])
+  assert.equal((await fetch(`${base}/uploads/secret-receipt.png`)).status, 404)
 
   const fake = await admin('POST', '/api/uploads', { data: `data:image/png;base64,${Buffer.from('not an image').toString('base64')}` })
   assert.equal(fake.status, 400)

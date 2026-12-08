@@ -1,9 +1,14 @@
 {
   "name": "timar",
   "private": true,
-  "description": "Runs the Timar backend and frontend together for development",
+  "description": "Runs the Timar backend and frontend together for development, and builds them as one service for hosting",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "node dev.mjs",
-    "test": "npm test --prefix backend"
+    "test": "npm test --prefix backend",
+    "build": "npm ci --prefix backend && npm ci --include=dev --prefix frontend && npm run build --prefix frontend",
+    "start": "npm start --prefix backend"
   }
 }

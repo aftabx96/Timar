@@ -5,7 +5,7 @@ import { ApiError, badRequest, conflict, handle } from '../lib/errors.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { cardsOff, cardsOn, createCheckout, getCheckout, returnTo } from '../lib/stripe.js'
 import { sendNoticeEmail } from '../lib/mailer.js'
-import { RECEIPT_DIR, saveImage } from './uploads.js'
+import { saveImage, sendImage } from './uploads.js'
 import { proofBody } from './profile.js'
 import { notify, notifyStaff } from '../lib/notify.js'
 
@@ -184,7 +184,7 @@ router.put(
     const db = await getDb()
     const b = await oneOfMine(db.query, req)
     if (b.status !== 'pending') throw conflict(`${bookingRef(b.id)} is ${b.status}, so no proof is needed.`, { code: 'not_pending' })
-    const file = saveImage(receipt, RECEIPT_DIR, 'receipt')
+    const file = await saveImage(db.query, receipt, { field: 'receipt', hidden: true })
     await db.query('UPDATE trip_bookings SET transaction_id = $2, receipt = $3, proof_sent_at = now() WHERE id = $1', [b.id, transactionId.toUpperCase(), file])
     await notifyStaff(db.query, { title: `Booking proof for ${bookingRef(b.id)}`, body: `${req.user.name} sent proof for ${seatsWord(b.seats)} on ${b.trip_title}.`, link: 'trips' })
     res.json({ booking: bookingOut((await db.query(`${BOOKING} WHERE b.id = $1`, [b.id])).rows[0]) })
@@ -199,7 +199,7 @@ router.get(
     const db = await getDb()
     const b = await oneOfMine(db.query, req)
     if (!b.receipt) throw new ApiError(404, 'No receipt was sent for this booking.', { code: 'not_found' })
-    res.set('Cache-Control', 'private, max-age=3600').sendFile(b.receipt, { root: RECEIPT_DIR })
+    await sendImage(res, b.receipt, { hidden: true })
   }),
 )
 
@@ -210,7 +210,7 @@ router.get(
     const db = await getDb()
     const b = (await db.query('SELECT receipt FROM trip_bookings WHERE id = $1', [idOf(req)])).rows[0]
     if (!b?.receipt) throw new ApiError(404, 'No receipt was sent for this booking.', { code: 'not_found' })
-    res.set('Cache-Control', 'private, max-age=3600').sendFile(b.receipt, { root: RECEIPT_DIR })
+    await sendImage(res, b.receipt, { hidden: true })
   }),
 )
 

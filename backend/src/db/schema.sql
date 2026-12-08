@@ -1,4 +1,4 @@
--- Timar database: ten tables.
+-- Timar database: twelve tables.
 -- Runs every time the server starts. IF NOT EXISTS means existing tables and data are left alone.
 
 -- Everyone who signs up. Profile answers from the setup screen live here too.
@@ -165,12 +165,12 @@ ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS stripe_session text;
 ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS paid_by text;
 ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS stripe_session text;
 ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS transaction_id text;
-ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS receipt text;          -- proof of a transfer, in the private receipts folder
+ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS receipt text;          -- proof of a transfer: the name of a private row in images
 ALTER TABLE trip_bookings ADD COLUMN IF NOT EXISTS proof_sent_at timestamptz;      -- what staff told the adopter about where it was planted
 
 -- proof of payment an adopter sends after their bank or JazzCash transfer; staff check it
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS transaction_id text;
-ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS receipt text;         -- file name in the private receipts folder
+ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS receipt text;         -- the name of a private row in images
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS proof_sent_at timestamptz;
 ALTER TABLE adoptions ADD COLUMN IF NOT EXISTS rejected_note text;   -- why staff did not accept the last proof
 
@@ -194,3 +194,13 @@ CREATE INDEX IF NOT EXISTS notifications_by_user ON notifications (user_id, crea
 
 -- how long a trip takes, counted as volunteer hours for crew marked as there
 ALTER TABLE trips ADD COLUMN IF NOT EXISTS hours numeric(4,1) NOT NULL DEFAULT 4;
+
+-- Every uploaded picture: drive, article and survey photos (served at /uploads/<name>) and payment
+-- receipts (private: only sent to their owner and to staff). Kept here rather than on the server's
+-- disk, because a free host wipes its disk on every restart.
+CREATE TABLE IF NOT EXISTS images (
+  name        text PRIMARY KEY,               -- random id plus .jpg, .png or .webp
+  data        bytea NOT NULL,
+  private     boolean NOT NULL DEFAULT false,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
