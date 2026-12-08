@@ -1,0 +1,1796 @@
+{
+  "executedAt": "2026-12-08T21:36:22.707Z",
+  "cases": [
+    {
+      "id": "TC-01",
+      "name": "Sign Up",
+      "desc": "Verifies that a new user can create an account with a valid name, email, phone and password and confirm the email with the 6 digit code.",
+      "prereq": [
+        "The user has a working email address.",
+        "The Timar website and API are running.",
+        "The email is not yet registered."
+      ],
+      "scenario": "A new account is created, the email is verified with the code and the user is taken to profile setup.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Submit the sign up form with every field empty.",
+          "expected": "The form is refused and each wrong field is named, starting with \"Enter your full name.\"",
+          "actual": "400: \"Enter your full name. Also check: Email, Phone, Password.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter an invalid email address \"ayesha@\" and valid other fields.",
+          "expected": "Error: \"Enter an email address like name@example.com.\"",
+          "actual": "400: \"Enter an email address like name@example.com.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter a password with only letters, \"mangroves\".",
+          "expected": "Error: \"Mix letters and numbers.\"",
+          "actual": "400: \"Mix letters and numbers.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter a password shorter than 8 characters, \"abc12\".",
+          "expected": "Error: \"Use at least 8 characters.\"",
+          "actual": "400: \"Use at least 8 characters.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Enter a phone number with too few digits, \"12345\".",
+          "expected": "Error: \"Enter a phone number like 0300 1234567.\"",
+          "actual": "400: \"Enter a phone number like 0300 1234567.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Enter an email that already has a verified account, sponsor@timar.com.",
+          "expected": "Error: \"This email already has an account.\"",
+          "actual": "409: \"This email already has an account.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Enter valid details and click Create account.",
+          "expected": "The account is created as unverified and a 6 digit code is emailed (valid 5 minutes).",
+          "actual": "201: account created, unverified; code sent (resend after 30 s)",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Enter a wrong 6 digit code.",
+          "expected": "Error: \"That code is not right. 4 tries left.\"",
+          "actual": "400: \"That code is not right. 4 tries left.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "Enter a code that is not 6 digits, \"12ab\".",
+          "expected": "Error: \"Enter the 6 digit code.\"",
+          "actual": "400: \"Enter the 6 digit code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 10,
+          "details": "Click Resend code straight away.",
+          "expected": "Error: \"Please wait N seconds before asking for another code.\"",
+          "actual": "429: \"Please wait 30 seconds before asking for another code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 11,
+          "details": "Enter the correct code from the email.",
+          "expected": "The email is marked verified, a session starts and the user goes to profile setup (profile not complete).",
+          "actual": "200: signed in, verified = true, profileComplete = false",
+          "result": "Pass"
+        },
+        {
+          "no": 12,
+          "details": "Enter the same code again.",
+          "expected": "The used code is refused: \"That code has expired. Send a new one.\"",
+          "actual": "400: \"That code has expired. Send a new one.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-02",
+      "name": "Sign In with Password",
+      "desc": "Verifies sign in with email and password, the error for wrong details, the unverified account path and the delay after repeated failures.",
+      "prereq": [
+        "A verified account exists (sponsor@timar.com, password Timar2026).",
+        "The user is signed out."
+      ],
+      "scenario": "The user signs in with the right password and lands on the dashboard for their role.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Click Sign in with both fields empty.",
+          "expected": "Error asks for a valid email (\"Enter an email address like name@example.com.\").",
+          "actual": "400: \"Enter an email address like name@example.com. Also check: Password.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter a registered email with a wrong password.",
+          "expected": "Error: \"The email or password is incorrect.\"",
+          "actual": "401: \"The email or password is incorrect.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter an email that has no account.",
+          "expected": "The same error as a wrong password, so it does not reveal which emails exist.",
+          "actual": "401: \"The email or password is incorrect.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter the email in capitals, SPONSOR@TIMAR.COM, with the right password.",
+          "expected": "Sign in works; emails are not case sensitive.",
+          "actual": "200: signed in as Ayesha Siddiqui",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Sign in to an account that never verified its email (sign up, then sign in before entering the code).",
+          "expected": "Error: \"This account is not verified yet. We sent you a new code.\"",
+          "actual": "403: \"This account is not verified yet. We sent you a new code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Enter the right email and password for sponsor@timar.com.",
+          "expected": "A 7 day session cookie (httpOnly) is set and the user data comes back with role \"visitor\".",
+          "actual": "200: signed in, role visitor; cookie HttpOnly = true, Max-Age = 604800 s",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Enter a wrong password 5 times in a row, then the right one.",
+          "expected": "After the fifth failure: \"Too many failed attempts. Try again in N seconds.\" even for the right password.",
+          "actual": "429: \"Too many failed attempts. Try again in 30 seconds.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Wait 30 seconds and sign in with the right password.",
+          "expected": "Sign in works again.",
+          "actual": "200: signed in after the wait",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-03",
+      "name": "Sign In with Email Code",
+      "desc": "Verifies signing in with a one time 6 digit code sent to the email address instead of a password, and the lock after five wrong codes.",
+      "prereq": [
+        "A verified account exists (test.adopter@example.com from TC-01).",
+        "The user is signed out."
+      ],
+      "scenario": "The user asks for a code, enters it and is signed in.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Ask for a code for an email that has no account.",
+          "expected": "The screen looks the same as for a real account (no account is revealed).",
+          "actual": "200: same reply, resendIn 30 s, no code",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Ask for a code for test.adopter@example.com.",
+          "expected": "A 6 digit code is emailed and the code entry screen opens.",
+          "actual": "200: code sent",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter a wrong code five times.",
+          "expected": "Each wrong code shows the tries left; the fifth shows \"Too many wrong attempts. Send a new code.\"",
+          "actual": "400 x5; last: \"Too many wrong attempts. Send a new code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter the correct code after the lock.",
+          "expected": "Still refused: the code is locked, a new one is needed.",
+          "actual": "400: \"Too many wrong attempts. Send a new code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Wait 30 seconds, click Resend code and enter the new code.",
+          "expected": "The user is signed in.",
+          "actual": "200: signed in as test.adopter@example.com",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Enter a code that has passed its 5 minute expiry.",
+          "expected": "Error: \"That code has expired. Send a new one.\"",
+          "actual": "400: \"That code has expired. Send a new one.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-04",
+      "name": "Forgot and Reset Password",
+      "desc": "Verifies that a user who forgot the password can set a new one with an emailed code, and that the old password stops working.",
+      "prereq": [
+        "A verified account exists (test.adopter@example.com)."
+      ],
+      "scenario": "The user resets the password with the emailed code and is signed in with the new password.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Click \"Forgot password\" and enter the email.",
+          "expected": "A reset code is emailed.",
+          "actual": "200: reset code sent",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter the code and a weak new password \"password\".",
+          "expected": "Error: \"Mix letters and numbers.\"",
+          "actual": "400: \"Mix letters and numbers.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter the code and a valid new password \"NewMangrove7\".",
+          "expected": "The password is changed and the user is signed in.",
+          "actual": "200: password changed, signed in",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Sign in with the old password.",
+          "expected": "Error: \"The email or password is incorrect.\"",
+          "actual": "401: \"The email or password is incorrect.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Sign in with the new password.",
+          "expected": "Sign in works.",
+          "actual": "200: signed in",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-05",
+      "name": "Session and Sign Out",
+      "desc": "Verifies that protected pages need a valid session, that forged or ended sessions are refused and that sign out ends the session.",
+      "prereq": [
+        "The user has an account."
+      ],
+      "scenario": "Only a signed in user with a valid session can open their dashboard data.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the dashboard data (GET /api/auth/me) without signing in.",
+          "expected": "Refused with 401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "actual": "401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Send a forged session token.",
+          "expected": "Refused with 401.",
+          "actual": "401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Sign in and open the dashboard data.",
+          "expected": "The signed in user is returned.",
+          "actual": "200: sponsor@timar.com",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Click Sign out.",
+          "expected": "The session cookie is cleared (204).",
+          "actual": "204: cookie cleared (expired)",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Open the dashboard data again after signing out.",
+          "expected": "Refused with 401.",
+          "actual": "401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-06",
+      "name": "Profile Setup and Account Type",
+      "desc": "Verifies the profile setup after sign up, where everyone starts as a visitor, and the later switches: asking to volunteer from the Volunteer tab and switching to a company account from the For companies tab.",
+      "prereq": [
+        "Three new verified accounts that have not set up their profile."
+      ],
+      "scenario": "Each user finishes profile setup as a visitor; one switches to a company account and one asks to volunteer.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the dashboard before setting up the profile.",
+          "expected": "The user is sent to profile setup first (profileComplete is false).",
+          "actual": "200: profileComplete = false",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Leave the city empty and save.",
+          "expected": "Error: \"Enter the city you live in.\"",
+          "actual": "400: \"Enter the city you live in.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Upload a profile photo that is not an image type (text/plain data).",
+          "expected": "Error: \"Use a PNG, JPG, WebP or GIF image.\"",
+          "actual": "400: \"Use a PNG, JPG, WebP or GIF image.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter city Karachi and interests, save.",
+          "expected": "Profile saved; the account is a visitor and the profile is complete.",
+          "actual": "200: role visitor, profileComplete true",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "As a second new user finish setup, open For companies and switch without choosing a size.",
+          "expected": "Error: \"Choose how many people work at the company.\"",
+          "actual": "400: \"Choose how many people work at the company.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Fill company name, industry and size, and switch.",
+          "expected": "The account becomes a company account.",
+          "actual": "200: role company, company Green Ltd",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Switch to a company account again.",
+          "expected": "Error 409: \"This is already a company account.\"",
+          "actual": "409: \"This is already a company account.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "As the company, ask to volunteer.",
+          "expected": "Refused 403: \"Volunteering is for personal accounts. ...\"",
+          "actual": "403: \"Volunteering is for personal accounts. A company can book staff drives under Staff drives instead.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "As a third new user finish setup, open Volunteer and ask to volunteer without picking any day.",
+          "expected": "Error: \"Pick at least one day you can usually come.\"",
+          "actual": "400: \"Pick at least one day you can usually come.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 10,
+          "details": "Fill area, days, boat and emergency number, and send the request.",
+          "expected": "The user stays a visitor and a pending volunteer request is filed; staff get a \"New volunteer request\" notification.",
+          "actual": "200: role visitor, volunteerStatus pending; staff notification \"New volunteer request\"",
+          "result": "Pass"
+        },
+        {
+          "no": 11,
+          "details": "Ask to volunteer as the demo volunteer (already approved).",
+          "expected": "Error 409: \"You are already a Timar volunteer.\"",
+          "actual": "409: \"You are already a Timar volunteer.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-07",
+      "name": "Edit Profile and Change Password",
+      "desc": "Verifies that a signed in user can edit the profile details and change the password from the profile page.",
+      "prereq": [
+        "Signed in as the visitor from TC-06 (visitor.one@example.com)."
+      ],
+      "scenario": "The user updates the name and phone, then changes the password.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Change the name to one letter, \"A\".",
+          "expected": "Error: \"Enter your full name, at least 2 letters.\"",
+          "actual": "400: \"Enter your full name, at least 2 letters.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter an \"About you\" text over 160 characters.",
+          "expected": "Error: Keep \"About you\" to 160 characters.",
+          "actual": "400: \"Keep \"About you\" to 160 characters; it shows on your profile in one or two lines.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Change the name to \"Visitor One\", the phone and the city, save.",
+          "expected": "The profile is saved and the new values are shown.",
+          "actual": "200: Visitor One, 0321 5550000, Hyderabad",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Change the password with a wrong current password.",
+          "expected": "Error: \"That is not your current password. ...\"",
+          "actual": "400: \"That is not your current password. If you have forgotten it, sign out and use \"Forgot password\" on the sign in page.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Use the current password as the new password.",
+          "expected": "Error: \"The new password is the same as the current one. ...\"",
+          "actual": "400: \"The new password is the same as the current one. Choose a different password.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Enter the right current password and a new valid password.",
+          "expected": "Password changed (204); signing in with the new password works.",
+          "actual": "204: changed; new sign in 200",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-08",
+      "name": "Adopt Mangroves (Place and Cancel)",
+      "desc": "Verifies that a visitor or company can place an adoption of mangroves in fives at Rs. 300 each and cancel it while it is unpaid.",
+      "prereq": [
+        "Signed in as a visitor (visitor.one@example.com) with a complete profile."
+      ],
+      "scenario": "The user places an adoption, gets a TMR reference and can cancel it before paying.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open \"Adopt a mangrove\" and enter 0 mangroves.",
+          "expected": "Error: \"Adopt at least 5 mangroves.\"",
+          "actual": "400: \"Adopt at least 5 mangroves.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter 7 mangroves (not a multiple of 5).",
+          "expected": "Error: \"Mangroves are adopted in fives: 5, 10, 15 and so on.\"",
+          "actual": "400: \"Mangroves are adopted in fives: 5, 10, 15 and so on.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter 10,005 mangroves.",
+          "expected": "Error: \"For more than 10,000 mangroves, please contact Saltwater Marina.\"",
+          "actual": "400: \"For more than 10,000 mangroves, please contact Saltwater Marina.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter 5 mangroves and click Adopt.",
+          "expected": "Adoption created with a TMR-xxxx reference, amount Rs. 1,500, status waiting for payment.",
+          "actual": "201: TMR-0008, Rs. 1500, status pending",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Try to adopt while signed in as a volunteer (volunteer@timar.com).",
+          "expected": "Refused: \"Only visitors and companies can do this. ...\"",
+          "actual": "403: \"Only visitors and companies can do this. You are signed in as a volunteer.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Place a second adoption of 5 and cancel it.",
+          "expected": "The unpaid adoption is cancelled (204) and leaves the list.",
+          "actual": "204: cancelled; 1 adoption(s) left",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Try to cancel another user's adoption by its number.",
+          "expected": "Refused with 404: \"You have no adoption with that reference. ...\"",
+          "actual": "404: \"You have no adoption with that reference. It may already be cancelled; reload the page.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-09",
+      "name": "Pay by Transfer and Send Proof",
+      "desc": "Verifies that an adopter who paid by bank or JazzCash transfer can send the transaction ID and a receipt screenshot for staff to check.",
+      "prereq": [
+        "An unpaid adoption exists (from TC-08).",
+        "The adopter is signed in."
+      ],
+      "scenario": "The adopter sends valid proof and the adoption waits for staff to check it.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Send the proof without a receipt screenshot.",
+          "expected": "Error: \"Attach a screenshot of the payment receipt from your bank or JazzCash app.\"",
+          "actual": "400: \"Attach a screenshot of the payment receipt from your bank or JazzCash app.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Paste the whole SMS text as the transaction ID (\"Paid Rs.1500 to Saltwater!\").",
+          "expected": "Error: \"A transaction ID has only letters, numbers and dashes. ...\"",
+          "actual": "400: \"A transaction ID has only letters, numbers and dashes. Copy only the ID, not the whole message.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Attach a file that is named .png but is not a real image.",
+          "expected": "Error: \"That file is not a real JPG, PNG or WebP image. ...\"",
+          "actual": "400: \"That file is not a real JPG, PNG or WebP image. Take a new screenshot and try again.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter transaction ID \"jc12345678\" and attach a real screenshot.",
+          "expected": "Proof saved; the ID is stored in capitals and the adoption shows \"proof sent\".",
+          "actual": "200: ID JC12345678, receipt true, sent true",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Open the own receipt; then try to open it signed in as a different user.",
+          "expected": "The owner gets the image; another user gets 404.",
+          "actual": "owner 200 (image/png), other user 404",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-10",
+      "name": "Pay by Card (Stripe Test Mode)",
+      "desc": "Verifies that an adopter can pay by card through Stripe Checkout and that only a paid checkout for the right adoption and amount marks it paid.",
+      "prereq": [
+        "A Stripe test key is configured (a Stripe stand-in answering like the Stripe API was used).",
+        "The adopter has an unpaid adoption."
+      ],
+      "scenario": "The adopter pays by card and the adoption becomes paid by card.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Place an adoption of 10 and click Pay by card.",
+          "expected": "A Stripe Checkout page address is returned for Rs. 3,000.",
+          "actual": "200: checkout cs_test_1abc, amount 3000 pkr",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Come back from Stripe before paying (checkout unpaid).",
+          "expected": "Error 402: \"Stripe has not received this card payment yet, ...\"",
+          "actual": "402: \"Stripe has not received this card payment yet, so the adoption still waits for payment. Try paying again.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Use the checkout of this adoption to confirm a different adoption.",
+          "expected": "Error: \"That Stripe checkout belongs to a different adoption.\"",
+          "actual": "400: \"That Stripe checkout belongs to a different adoption.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Pay with the Stripe test card and come back.",
+          "expected": "The adoption is marked paid by card and a confirmation is shown.",
+          "actual": "200: status paid, paid by card",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Reload the confirmation page (confirm the same checkout again).",
+          "expected": "Nothing changes; the page says it is already paid.",
+          "actual": "200: already = true",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-11",
+      "name": "Verify Payment Proof (Staff)",
+      "desc": "Verifies that Saltwater Marina staff can view a transfer proof, turn it down with a reason or mark the adoption paid.",
+      "prereq": [
+        "Signed in as admin@timar.com.",
+        "An adoption with proof sent exists (from TC-09)."
+      ],
+      "scenario": "Staff turn down a wrong proof, the adopter sends it again, and staff mark it paid.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open Payments and view the receipt screenshot.",
+          "expected": "The receipt image opens for staff.",
+          "actual": "200: image/png",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Click \"Not accepted\" with a reason of 3 letters, \"bad\".",
+          "expected": "Error: \"Say why the proof was not accepted, so the adopter knows what to fix.\"",
+          "actual": "400: \"Say why the proof was not accepted, so the adopter knows what to fix.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Turn the proof down with reason \"Amount does not match the transfer\".",
+          "expected": "The proof is cleared, the adopter sees the reason and an email is sent.",
+          "actual": "204: adopter sees \"Amount does not match the transfer\", status pending",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Click \"Not accepted\" again while no new proof has been sent.",
+          "expected": "Error 409: \"The adopter has not sent proof for TMR-xxxx yet, ...\"",
+          "actual": "409: \"The adopter has not sent proof for TMR-0008 yet, so there is nothing to turn down.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "The adopter sends the proof again; staff click \"Mark paid\".",
+          "expected": "The adoption becomes paid (by transfer) and the adopter is emailed.",
+          "actual": "204: status paid, paid by transfer",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Click \"Mark paid\" again on the same adoption.",
+          "expected": "Error 409: \"TMR-xxxx is already marked paid, so there is nothing to confirm.\"",
+          "actual": "409: \"TMR-0008 is already marked paid, so there is nothing to confirm.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Try to cancel the paid adoption as the adopter.",
+          "expected": "Refused 409: paid adoptions cannot be cancelled.",
+          "actual": "409: \"TMR-0008 is already paid, so it cannot be cancelled here. For a refund, contact Saltwater Marina with the reference.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-12",
+      "name": "Assign Adoption to a Plot (Staff)",
+      "desc": "Verifies that staff can plant a paid adoption in a free plot or in the adopter's own plot, and that plots are never shared between adopters.",
+      "prereq": [
+        "Signed in as admin@timar.com.",
+        "Paid adoptions from TC-10 and TC-11 exist.",
+        "A free plot exists (added in this test)."
+      ],
+      "scenario": "A paid adoption is assigned to a free plot, and a later one is added to the same plot.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Choose a plot for an unpaid adoption (sponsor@timar.com's pending one).",
+          "expected": "Error: \"TMR-xxxx is not paid yet. ...\"",
+          "actual": "400: \"TMR-0003 is not paid yet. Mark it paid once the transfer arrives, then choose its plot.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter a plot code in the wrong format, \"K14\".",
+          "expected": "Error: \"Use a plot code like KD-014.\"",
+          "actual": "400: \"Use a plot code like KD-014.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter a plot that does not exist, \"KD-999\".",
+          "expected": "Error: \"There is no plot KD-999. Add it under Plots first, ...\"",
+          "actual": "400: \"There is no plot KD-999. Add it under Plots first, then choose it here.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Choose plot KD-014, which belongs to another adopter.",
+          "expected": "Error 409: \"KD-014 belongs to another adopter. Plots are not shared; ...\"",
+          "actual": "409: \"KD-014 belongs to another adopter. Plots are not shared; pick one of this adopter's plots or a free plot.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Add a new plot on Buddo Island and choose it for the adoption.",
+          "expected": "The adoption is planted in the new plot; the adopter is emailed.",
+          "actual": "200: planted in BU-004, added to existing = false",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Choose the same plot for the adopter's second (card) adoption of 10.",
+          "expected": "Added to the adopter's own plot; its seedling count goes up by 10.",
+          "actual": "200: added = true, plot now has 15 seedlings",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Choose a plot again for an adoption that already has one.",
+          "expected": "Error 409: \"TMR-xxxx is already planted in ...\"",
+          "actual": "409: \"TMR-0008 is already planted in BU-004. Reload the list.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-13",
+      "name": "Track Adopted Plot",
+      "desc": "Verifies that an adopter sees where their mangroves were planted and the verified survey photos of their plots.",
+      "prereq": [
+        "Adoptions planted in plots (TC-12, and the demo adopter sponsor@timar.com)."
+      ],
+      "scenario": "The adopter opens \"My mangroves\" and sees their plots and photo timeline.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open \"My mangroves\" as visitor.one@example.com.",
+          "expected": "One plot is listed with 15 mangroves.",
+          "actual": "200: BU-004 (15)",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Open \"My mangroves\" as sponsor@timar.com.",
+          "expected": "Plots KD-014 and KD-021 are listed; KD-014 shows its verified survey photos only.",
+          "actual": "200: KD-014, KD-021; KD-014 has 3 verified surveys",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open the dashboard user data as the adopter.",
+          "expected": "The account counts as an adopter (adopted = number of paid mangroves).",
+          "actual": "200: adopted = 15",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Open \"My mangroves\" for a user with no adoptions.",
+          "expected": "An empty list is shown.",
+          "actual": "200: 0 plots",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-14",
+      "name": "Review Volunteer Requests (Staff)",
+      "desc": "Verifies that staff can approve or decline volunteer requests and that approval turns the applicant into a volunteer.",
+      "prereq": [
+        "A pending volunteer request exists (volunteer.one@example.com from TC-06).",
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "Staff approve a pending request and the person gets the volunteer dashboard.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open Volunteers.",
+          "expected": "The pending request from volunteer.one@example.com is listed (only pending requests are shown) with area and days.",
+          "actual": "200: listed among 4 pending; volunteer.one@example.com, Rehri Goth, Sat",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Use an unknown decision in the address (/hold).",
+          "expected": "Refused with 404.",
+          "actual": "404: \"That item does not exist any more. Reload the page to see the current list.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Click Approve.",
+          "expected": "The request is approved and the user's role becomes volunteer.",
+          "actual": "204: role now volunteer",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Click Approve again on the same request.",
+          "expected": "Error 404: \"That request was already handled or does not exist.\"",
+          "actual": "404: \"That request was already handled or does not exist.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "A new user applies and staff click Decline.",
+          "expected": "The request is declined and the user stays a visitor.",
+          "actual": "204: role visitor, request declined",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Open Volunteers signed in as a volunteer (not staff).",
+          "expected": "Refused 403: \"Only admins and field coordinators can do this. ...\"",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a volunteer.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-15",
+      "name": "Manage Users and Roles (Admin)",
+      "desc": "Verifies that an admin can change a user's role, and that coordinators and the admin's own account cannot be changed this way.",
+      "prereq": [
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "The admin makes a user a field coordinator.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open Users and roles.",
+          "expected": "All accounts are listed with role, verified flag and adopted count.",
+          "actual": "200: 13 users listed",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Change visitor.one@example.com to \"coordinator\".",
+          "expected": "Role changed (204).",
+          "actual": "204: role changed",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Pick a role that does not exist, \"superuser\".",
+          "expected": "Refused with 400 (invalid option).",
+          "actual": "400: \"Role must be one of: visitor, volunteer, company, coordinator, admin. \"superuser\" is not one of them.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Change the admin's own role.",
+          "expected": "Error: \"You cannot change your own role.\"",
+          "actual": "400: \"You cannot change your own role.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Sign in as the new coordinator and try to change a role.",
+          "expected": "Error 403: \"Only an admin can change roles.\"",
+          "actual": "403: \"Only an admin can change roles.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "As the coordinator open the admin overview.",
+          "expected": "The overview numbers load (coordinators share the admin dashboard).",
+          "actual": "200: 7 plots, 7055 mangroves adopted",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-16",
+      "name": "Plot Management (Add, Edit, Delete)",
+      "desc": "Verifies that staff can add a plot with an outline, edit it and delete it, and that plots with adoptions or surveys cannot be deleted.",
+      "prereq": [
+        "Signed in as admin@timar.com (or a field coordinator)."
+      ],
+      "scenario": "Staff add a plot on Kaderu Island, edit it and delete it.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open Plots; the public plot list loads for anyone.",
+          "expected": "All plots are listed with code, site, seedlings and status.",
+          "actual": "200: 7 plots",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Click \"Add plot\" and pick Kaderu Island.",
+          "expected": "The next code on the site is suggested (KD-032, after KD-031).",
+          "actual": "200: KD-032",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Draw an outline with only 3 corners and save.",
+          "expected": "Error: \"Draw at least four corners for the outline.\"",
+          "actual": "400: \"Draw at least four corners for the outline.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Leave the planting date empty.",
+          "expected": "Error: \"Pick the planting date.\"",
+          "actual": "400: \"Pick the planting date.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Fill all fields with a 4 corner outline and save.",
+          "expected": "Plot KD-032 is created with status \"new\".",
+          "actual": "201: KD-032, status new",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Edit the plot and change its code to KD-014 (already used).",
+          "expected": "Error 409: \"Another plot already uses that code.\"",
+          "actual": "409: \"Another plot already uses that code.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Edit the seedlings to 60 and save.",
+          "expected": "The plot is updated.",
+          "actual": "200: seedlings 60",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Try to add a plot signed in as an adopter (sponsor@timar.com).",
+          "expected": "Refused with 403.",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a visitor.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "Delete plot KD-014, which has adoptions and surveys.",
+          "expected": "Error 409: \"This plot has adoptions or surveys, so it cannot be deleted.\"",
+          "actual": "409: \"This plot has adoptions or surveys, so it cannot be deleted.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 10,
+          "details": "Delete the new plot KD-032.",
+          "expected": "The plot is deleted (204) and no longer listed.",
+          "actual": "204: listed afterwards = false",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-17",
+      "name": "Publish a Plantation Drive Record (Staff)",
+      "desc": "Verifies that staff can create a drive record with photos, keep it as a draft, publish it in the Journal and delete it.",
+      "prereq": [
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "Staff create a drive as a draft, upload a photo, publish it and the public sees it.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Upload a drive photo that is not a real image.",
+          "expected": "Error: \"That file is not a real JPG, PNG or WebP image. ...\"",
+          "actual": "400: \"That file is not a real JPG, PNG or WebP image. Take a new screenshot and try again.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Upload a real PNG photo.",
+          "expected": "The photo is saved in the images table and its /uploads/... address opens the image.",
+          "actual": "201: /uploads/39d07a1a-e885-4f62-8943-e1e26d1f5863.png; served from the database: 200 image/png",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Save a new drive with a 2 letter title \"Go\".",
+          "expected": "Error: \"Give the drive a title.\"",
+          "actual": "400: \"Give the drive a title.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter a start time \"7:5\".",
+          "expected": "Error: \"Use a time like 07:30.\"",
+          "actual": "400: \"Use a time like 07:30.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Fill the form with the photo and save as draft.",
+          "expected": "The drive is saved, not published, and the public Journal does not show it.",
+          "actual": "201: draft saved; public view 404",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Edit the drive and tick Published.",
+          "expected": "The drive appears in the public Journal.",
+          "actual": "200: in public list = true",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Delete the drive.",
+          "expected": "The drive is deleted and the public link shows \"There is no field drive with that number. ...\"",
+          "actual": "204; then public 404: \"There is no field drive with that number. It may have been deleted; reload the page to see the current list.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-18",
+      "name": "Publish an Awareness Article (Staff)",
+      "desc": "Verifies that staff can write, publish, unpublish and delete articles and that each gets a unique web address (slug).",
+      "prereq": [
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "Staff publish an awareness article and the public can read it at /journal/<slug>.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Save an article with a body of a few words.",
+          "expected": "Error: \"Write at least a few sentences.\"",
+          "actual": "400: \"Write at least a few sentences.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter a web address with spaces, \"Why Mangroves\".",
+          "expected": "Error: \"Use lowercase words joined by dashes.\"",
+          "actual": "400: \"Use lowercase words joined by dashes.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Publish an article titled \"Why mangroves matter\" with no address given.",
+          "expected": "The article is published at the address why-mangroves-matter.",
+          "actual": "201: /journal/why-mangroves-matter; public 200",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Publish a second article with the same title.",
+          "expected": "It gets the address why-mangroves-matter-2.",
+          "actual": "201: why-mangroves-matter-2",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Untick Published on the first article and save.",
+          "expected": "It disappears from the public Journal: \"There is no article at that address. ...\"",
+          "actual": "public 404: \"There is no article at that address. It may have been unpublished or deleted.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Try to create an article signed in as a company user.",
+          "expected": "Refused with 403.",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a company.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Delete both test articles.",
+          "expected": "Both are deleted (204).",
+          "actual": "204, 204",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-19",
+      "name": "Read the Journal (Public)",
+      "desc": "Verifies that any visitor can read published drives and articles without signing in, and never sees drafts.",
+      "prereq": [
+        "Seeded journal content exists.",
+        "The user is not signed in."
+      ],
+      "scenario": "A visitor opens the Journal and reads a drive and an article.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the Journal.",
+          "expected": "Published drives and articles are listed.",
+          "actual": "200/200: 1 drives, 4 articles",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Filter by awareness pieces.",
+          "expected": "Only awareness items are listed.",
+          "actual": "200: 2 items, all awareness = true",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open a drive record.",
+          "expected": "The drive, its photos and numbers are shown.",
+          "actual": "200: \"Planting on Kaderu Island\", 12 photos",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Open an article.",
+          "expected": "The full article with reading time is shown.",
+          "actual": "200: \"Why Timar photographs plots instead of counting plants\", 1 min read",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Open an article address that does not exist.",
+          "expected": "Error 404: \"There is no article at that address. ...\"",
+          "actual": "404: \"There is no article at that address. It may have been unpublished or deleted.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-20",
+      "name": "Role Based Access and Request Safety",
+      "desc": "Verifies that each role reaches only its own functions and that requests from other websites are blocked.",
+      "prereq": [
+        "Demo accounts for every role exist."
+      ],
+      "scenario": "Non staff users cannot use staff functions; cross site requests are refused.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the admin overview without signing in.",
+          "expected": "Refused with 401.",
+          "actual": "401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Open the admin overview as an adopter (sponsor@timar.com).",
+          "expected": "Refused 403: \"Only admins and field coordinators can do this. You are signed in as a visitor.\"",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a visitor.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open the admin overview as a company.",
+          "expected": "Refused with 403.",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a company.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Send a sign in request from another website (Origin: https://evil.example).",
+          "expected": "Refused 403: \"Request blocked.\"",
+          "actual": "403: \"Request blocked.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Check that passwords and codes are never stored in plain text.",
+          "expected": "Passwords are bcrypt hashes and codes are HMAC hashes.",
+          "actual": "password stored as $2a$10$...; code stored as 64-char hex",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Call an API address that does not exist.",
+          "expected": "A clear 404 message, no server error.",
+          "actual": "404: \"The server has no GET /api/nothing-here. The page may be out of date; reload it.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-21",
+      "name": "Add and Edit a Trip (Staff)",
+      "desc": "Verifies that staff can add a plantation drive, Mangrove Safari or visit with seats, price and length, that wrong values are refused, and that an empty trip can be deleted.",
+      "prereq": [
+        "Signed in as admin@timar.com (or a field coordinator)."
+      ],
+      "scenario": "Staff add a trip with 5 seats and it appears in the public trip list.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Try to add a trip signed in as an adopter (sponsor@timar.com).",
+          "expected": "Refused with 403.",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a visitor.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Enter the departure time as \"7am\".",
+          "expected": "Error on the time field: \"Enter when the boat leaves, like 07:00.\"",
+          "actual": "400: leavesAt \"Enter when the boat leaves, like 07:00.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Enter 0 seats.",
+          "expected": "Error on the seats field: \"A trip needs at least one seat.\"",
+          "actual": "400: seats \"A trip needs at least one seat.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Enter a trip length of 30 hours.",
+          "expected": "Error on the hours field: \"A trip takes at most 24 hours.\"",
+          "actual": "400: hours \"A trip takes at most 24 hours.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Add \"Test drive, Buddo Island\" in 10 days, 5 seats, Rs. 2,000 a seat, 5 hours.",
+          "expected": "The trip is created, open, with 5 seats left.",
+          "actual": "201: \"Test drive, Buddo Island\" on 2026-12-18, status open, 5 seats left",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Open Trips without signing in.",
+          "expected": "The new trip is listed with 5 seats left and its price.",
+          "actual": "200: 4 upcoming trips; test trip 5 seats left, Rs. 2000",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Add a second trip with no bookings and delete it.",
+          "expected": "The empty trip is deleted (204).",
+          "actual": "204: deleted",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-22",
+      "name": "Book Seats on a Trip",
+      "desc": "Verifies that adopters and companies can book seats up to the seat limit, that volunteers join free as crew with one seat, that staff do not book, and that a booking can be cancelled before the trip day.",
+      "prereq": [
+        "The trip from TC-21 has 5 free seats.",
+        "Demo accounts for each role exist."
+      ],
+      "scenario": "A visitor books 3 seats, a volunteer joins as crew, a company books the last seat and later cancels it.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Book 0 seats.",
+          "expected": "Error: \"Book at least one seat.\"",
+          "actual": "400: \"Book at least one seat.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Book 3 seats as sponsor@timar.com.",
+          "expected": "A TRB-xxxx booking for Rs. 6,000 is created, waiting for payment.",
+          "actual": "201: TRB-0003, Rs. 6000, pending",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Book the same trip again.",
+          "expected": "Error 409: \"You already have TRB-xxxx on this trip. ...\"",
+          "actual": "409: \"You already have TRB-0003 on this trip. To change the number of seats, cancel it and book again.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "As company@timar.com book 3 seats when 2 are left.",
+          "expected": "Error 409: \"Only 2 seats left on ... Book 2 or fewer.\"",
+          "actual": "409: \"Only 2 seats left on Test drive, Buddo Island. Book 2 or fewer.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "As volunteer@timar.com book 2 seats.",
+          "expected": "Error: \"Volunteers join as crew, one seat each. ...\"",
+          "actual": "400: \"Volunteers join as crew, one seat each. Ask your friends to book their own seats.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "As the volunteer book 1 seat.",
+          "expected": "The volunteer is confirmed straight away, free (Rs. 0, paid by \"free\").",
+          "actual": "201: paid, Rs. 0, paid by free",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "As the company book the last seat; then another visitor tries to book.",
+          "expected": "The company gets the seat; the next person is told the trip is full (409).",
+          "actual": "company 201; next person 409: \"Test drive, Buddo Island on Friday 18 December is full.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "As admin@timar.com book a seat.",
+          "expected": "Refused 403: \"Staff go on trips as organisers, so they do not book seats.\"",
+          "actual": "403: \"Staff go on trips as organisers, so they do not book seats.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "The company cancels its booking.",
+          "expected": "The booking is cancelled and the seat is free again (1 left).",
+          "actual": "200: cancelled; 1 seat left",
+          "result": "Pass"
+        },
+        {
+          "no": 10,
+          "details": "Cancel the same booking again.",
+          "expected": "Error 409: \"TRB-xxxx is already cancelled.\"",
+          "actual": "409: \"TRB-0005 is already cancelled.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 11,
+          "details": "As the sponsor cancel the volunteer's booking.",
+          "expected": "Refused 404: \"You have no booking with that reference. ...\"",
+          "actual": "404: \"You have no booking with that reference. It may already be cancelled; reload the page.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-23",
+      "name": "Pay for a Trip Booking",
+      "desc": "Verifies paying for seats by bank or JazzCash transfer with proof that staff confirm, and by card through Stripe Checkout in test mode.",
+      "prereq": [
+        "The sponsor has the unpaid booking from TC-22.",
+        "A Stripe test key is configured (a Stripe stand-in answering like the Stripe API was used)."
+      ],
+      "scenario": "The sponsor sends transfer proof and staff confirm it; a second booking is paid by card.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Send the proof without a receipt screenshot.",
+          "expected": "Error: \"Attach a screenshot of the payment receipt from your bank or JazzCash app.\"",
+          "actual": "400: \"Attach a screenshot of the payment receipt from your bank or JazzCash app.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Send transaction ID \"jc55550001\" with a real screenshot.",
+          "expected": "Proof saved (ID in capitals); staff get a \"Booking proof for TRB-xxxx\" notification.",
+          "actual": "200: ID JC55550001, receipt true; staff notification \"Booking proof for TRB-0003\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open the receipt as the sponsor, as another user and as staff.",
+          "expected": "The sponsor and staff get the image; another user gets 404.",
+          "actual": "owner 200 (image/png), other 404, staff 200",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Staff click \"Mark paid\".",
+          "expected": "The booking becomes paid by transfer; the sponsor gets \"Seats confirmed: TRB-xxxx\".",
+          "actual": "204: paid by transfer; sponsor notification \"Seats confirmed: TRB-0003\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Click \"Mark paid\" again.",
+          "expected": "Error 409: \"TRB-xxxx is already paid, so there is nothing to confirm.\"",
+          "actual": "409: \"TRB-0003 is already paid, so there is nothing to confirm.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Book 2 seats on a second trip and click Pay by card.",
+          "expected": "A Stripe Checkout page is returned for Rs. 4,000.",
+          "actual": "200: checkout cs_test_2abc, 4000 pkr",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Come back from Stripe before paying.",
+          "expected": "Error 402: \"Stripe has not received this card payment yet, ...\"",
+          "actual": "402: \"Stripe has not received this card payment yet, so the booking still waits for payment. Try paying again.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Use this checkout to confirm the other booking.",
+          "expected": "Error: \"That Stripe checkout belongs to a different booking.\"",
+          "actual": "400: \"That Stripe checkout belongs to a different booking.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "Pay with the Stripe test card and come back.",
+          "expected": "The booking is paid by card.",
+          "actual": "200: paid by card",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-24",
+      "name": "Run a Trip: Seats, Attendance and Cancelling (Staff)",
+      "desc": "Verifies that staff cannot shrink a trip below its booked seats, that bookings close and attendance opens on the trip day, and that cancelling a trip tells everyone who booked.",
+      "prereq": [
+        "Trips and bookings from TC-21 to TC-23.",
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "Staff see the booking list, tick attendance on the day and cancel the second trip.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Change the seats of the test trip to 3 while 4 are booked.",
+          "expected": "Error: \"4 seats are already booked, so the trip needs at least that many seats.\"",
+          "actual": "400: \"4 seats are already booked, so the trip needs at least that many seats.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Open the booking list for the trip.",
+          "expected": "All 3 bookings are listed with name, phone, seats, status and how they paid.",
+          "actual": "200: TRB-0003 paid (transfer), TRB-0004 paid (free), TRB-0005 cancelled; sponsor phone +92 300 1112233",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Tick attendance before the trip day.",
+          "expected": "Error 409: \"The trip is on ... Attendance can be marked on the day or after.\"",
+          "actual": "409: \"The trip is on Friday 18 December. Attendance can be marked on the day or after.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Move the trip to today; then a company tries to book.",
+          "expected": "Saved; the booking is refused: \"Booking for ... has closed ...\"",
+          "actual": "409: \"Booking for Test drive, Buddo Island has closed: it leaves on Tuesday 8 December. Bookings close the day before.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "On the trip day the sponsor tries to cancel.",
+          "expected": "Error 409: \"TRB-xxxx can no longer be cancelled here: the trip is today ...\"",
+          "actual": "409: \"TRB-0003 can no longer be cancelled here: the trip is today or already happened. Please call Saltwater Marina.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Tick the volunteer as attended.",
+          "expected": "Saved (204); the booking list shows attended.",
+          "actual": "204: attended = true",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Tick the cancelled company booking as attended.",
+          "expected": "Error 409: \"... Only confirmed bookings can be marked as attended.\"",
+          "actual": "409: \"TRB-0005 is cancelled. Only confirmed bookings can be marked as attended.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Delete the trip that has bookings.",
+          "expected": "Error 409: \"This trip has bookings, so it cannot be deleted. Set it to cancelled instead; ...\"",
+          "actual": "409: \"This trip has bookings, so it cannot be deleted. Set it to cancelled instead; the people who booked are told.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "Set the second trip (Mangrove Safari test) to cancelled.",
+          "expected": "The trip leaves the public list and the sponsor gets \"Mangrove Safari test is cancelled\".",
+          "actual": "200: status cancelled; still listed = false; sponsor notification \"Mangrove Safari test is cancelled\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-25",
+      "name": "Photo Survey (Volunteer and Coordinator)",
+      "desc": "Verifies that a coordinator can give a plot survey to a volunteer, the volunteer uploads one photo per stake and submits, and the coordinator returns or verifies it so the adopter sees the photos.",
+      "prereq": [
+        "Signed in as admin@timar.com and as volunteer@timar.com.",
+        "Plot KD-014 is adopted by sponsor@timar.com."
+      ],
+      "scenario": "The volunteer submits 4 stake photos, the coordinator returns it once, the volunteer fixes it and the coordinator verifies it.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Give a survey of KD-014 to sponsor@timar.com, who is not a volunteer.",
+          "expected": "Error: \"Surveys go to approved volunteers only. ...\"",
+          "actual": "400: \"Surveys go to approved volunteers only. Approve their request under Volunteers first.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Pick yesterday as the due date.",
+          "expected": "Error: \"The due date has already passed. Pick today or a later day.\"",
+          "actual": "400: \"The due date has already passed. Pick today or a later day.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Give \"Month 8 photo survey\" of KD-014 to volunteer@timar.com, due in 7 days.",
+          "expected": "The survey is assigned; the volunteer gets \"New photo survey: KD-014\".",
+          "actual": "201: status assigned; volunteer notification \"New photo survey: KD-014\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "As the volunteer open Surveys.",
+          "expected": "The new survey is listed as assigned with the plot and due date.",
+          "actual": "200: Month 8 photo survey, KD-014, due 2026-12-15, assigned; 3 to do",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Upload a photo for stake 5.",
+          "expected": "Error: \"Stakes are numbered 1 to 4.\"",
+          "actual": "400: \"Stakes are numbered 1 to 4.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Upload a photo for stake 1 with a note over 200 characters.",
+          "expected": "Error: \"Keep the note on this stake under 200 characters.\"",
+          "actual": "400: \"Keep the note on this stake under 200 characters.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Upload photos for stakes 1 and 2 and click Submit.",
+          "expected": "Error: \"Add a photo from stake 3 and 4 first. Every stake needs one, ...\"",
+          "actual": "400: \"Add a photo from stake 3 and 4 first. Every stake needs one, so the next visit can be compared.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "Upload stakes 3 and 4 and submit.",
+          "expected": "The survey is submitted; staff get \"Survey of KD-014 to check\".",
+          "actual": "200: submitted, 4 photos; staff notification \"Survey of KD-014 to check\"",
+          "result": "Pass"
+        },
+        {
+          "no": 9,
+          "details": "Replace a photo after submitting.",
+          "expected": "Error 409: \"You already sent ... A coordinator is checking it.\"",
+          "actual": "409: \"You already sent Month 8 photo survey for KD-014. A coordinator is checking it.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 10,
+          "details": "The coordinator sends it back with the reason \"bad\".",
+          "expected": "Error: \"Say what needs fixing, so the volunteer knows what to redo.\"",
+          "actual": "400: \"Say what needs fixing, so the volunteer knows what to redo.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 11,
+          "details": "Send it back with \"Stake 2 photo is blurred\".",
+          "expected": "Status returned; the volunteer sees the reason and gets a notification.",
+          "actual": "204: returned, note \"Stake 2 photo is blurred\"; notification \"Please redo part of the KD-014 survey\"",
+          "result": "Pass"
+        },
+        {
+          "no": 12,
+          "details": "The volunteer replaces stake 2 and submits again; the coordinator verifies it.",
+          "expected": "Status verified; 1 adopter is told and gets \"New photos of KD-014\".",
+          "actual": "200: verified, adopters told 1; sponsor notification \"New photos of KD-014\"",
+          "result": "Pass"
+        },
+        {
+          "no": 13,
+          "details": "The adopter opens \"My mangroves\".",
+          "expected": "KD-014 now shows 4 verified surveys on its photo timeline.",
+          "actual": "KD-014 timeline: 4 surveys",
+          "result": "Pass"
+        },
+        {
+          "no": 14,
+          "details": "Verify the same survey again.",
+          "expected": "Error 409: \"... is verified, not waiting to be checked.\"",
+          "actual": "409: \"Month 8 photo survey for KD-014 is verified, not waiting to be checked.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 15,
+          "details": "Remove the verified survey; then remove a new survey that has no photos.",
+          "expected": "The verified one is refused (409, photos are part of the plot record); the empty one is removed (204).",
+          "actual": "verified 409: \"Only a survey with no photos yet can be removed. Photos are part of the plot record.\"; empty 204",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-26",
+      "name": "Ask for a Photo Survey (Adopter)",
+      "desc": "Verifies that an adopter can ask for a photo survey of their own plot, and that staff can decline it with a reason or accept it by giving it to a volunteer.",
+      "prereq": [
+        "Signed in as sponsor@timar.com, who adopted KD-014 and KD-021.",
+        "Signed in as admin@timar.com."
+      ],
+      "scenario": "The adopter asks for a survey of KD-021; staff decline it once, then accept the next request.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Ask for a survey of KR-009, which belongs to someone else.",
+          "expected": "Error 404: \"You can ask for a survey of your own plots only.\"",
+          "actual": "404: \"You can ask for a survey of your own plots only.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Ask for KD-021 with the note \"pls\".",
+          "expected": "Error: \"Say what you would like to see, ...\"",
+          "actual": "400: \"Say what you would like to see, for example \"how the seedlings near stake 3 are doing after the storm\".\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Ask for KD-021: \"How are the seedlings near stake 3 after the storm?\"",
+          "expected": "The request is filed as \"requested\"; staff get \"Survey request for KD-021\".",
+          "actual": "201: requested; staff notification \"Survey request for KD-021\"",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Ask again for KD-021.",
+          "expected": "Error 409: \"You already asked for a survey of KD-021. ...\"",
+          "actual": "409: \"You already asked for a survey of KD-021. Saltwater Marina will answer it soon.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Staff decline with the reason \"no\".",
+          "expected": "Error: \"Tell the adopter why, ...\"",
+          "actual": "400: \"Tell the adopter why, for example \"the next visit to Kaderu is already on 12 December\".\"",
+          "result": "Pass"
+        },
+        {
+          "no": 6,
+          "details": "Staff decline: \"The next visit to Kaderu is already on 20 December\".",
+          "expected": "Declined; \"My mangroves\" shows the reply and the adopter is notified.",
+          "actual": "204: request declined, reply \"The next visit to Kaderu is already on 20 December\"; notification \"About your survey request for KD-021\"",
+          "result": "Pass"
+        },
+        {
+          "no": 7,
+          "details": "Staff try to accept the declined request.",
+          "expected": "Error 409: \"This request is already answered (declined).\"",
+          "actual": "409: \"This request is already answered (declined).\"",
+          "result": "Pass"
+        },
+        {
+          "no": 8,
+          "details": "The adopter asks again; staff accept it for volunteer@timar.com, due in 5 days.",
+          "expected": "The request becomes an assigned survey; \"My mangroves\" shows it is under way.",
+          "actual": "200: assigned, volunteer Bilal Hussain; adopter sees assigned",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-27",
+      "name": "Notifications Bell",
+      "desc": "Verifies that each user sees only their own notifications with an unread count, and can mark one or all as read.",
+      "prereq": [
+        "The sponsor has notifications from TC-23 to TC-26."
+      ],
+      "scenario": "The sponsor opens the bell, reads one notification and marks the rest read.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the notifications without signing in.",
+          "expected": "Refused with 401.",
+          "actual": "401: \"Sign in to do this. If you were signed in, your session has ended.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Open the bell as sponsor@timar.com.",
+          "expected": "The newest notifications are listed first, with an unread count.",
+          "actual": "200: 6 notifications, 6 unread; newest \"Your survey of KD-021 is planned\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open one notification.",
+          "expected": "It is marked read and the unread count drops by 1.",
+          "actual": "204: unread 6 -> 5",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Send the id of another user's notification as read.",
+          "expected": "Nothing changes for the other user.",
+          "actual": "staff unread 9 -> 9",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Click \"Mark all read\".",
+          "expected": "The unread count becomes 0.",
+          "actual": "204: unread 0",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-28",
+      "name": "Volunteer Hours and Records",
+      "desc": "Verifies that volunteer hours are counted from attended trips (the trip length) and checked surveys (2 hours each), never typed in, and that staff see every volunteer's record.",
+      "prereq": [
+        "volunteer@timar.com has 4 verified surveys (3 demo, 1 from TC-25) and attended the 5 hour test trip (TC-24)."
+      ],
+      "scenario": "The volunteer opens the Hours page and staff open the Volunteers list.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "As the volunteer open Hours.",
+          "expected": "13 hours: 8 from 4 surveys (2 h each) and 5 from 1 attended trip.",
+          "actual": "200: 13 h = 8 h from 4 surveys + 5 h from 1 trip(s)",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Open the volunteer dashboard numbers.",
+          "expected": "Shows 4 verified surveys and 1 trip joined.",
+          "actual": "verified 4, trips joined 1, to do 3",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Staff open Volunteers.",
+          "expected": "Every approved volunteer is listed with hours; the demo volunteer has 13, the new one from TC-14 has 0.",
+          "actual": "200: 2 volunteers; demo 13 h, new 0 h",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Staff open the record of a person who is not a volunteer.",
+          "expected": "Error 404: \"That person is not a volunteer. Reload the list.\"",
+          "actual": "404: \"That person is not a volunteer. Reload the list.\"",
+          "result": "Pass"
+        },
+        {
+          "no": 5,
+          "details": "Open the volunteer list as a volunteer.",
+          "expected": "Refused with 403.",
+          "actual": "403: \"Only admins and field coordinators can do this. You are signed in as a volunteer.\"",
+          "result": "Pass"
+        }
+      ]
+    },
+    {
+      "id": "TC-29",
+      "name": "Plot Map Privacy",
+      "desc": "Verifies that the public plot map shows which plots are adopted but names only companies, so private adopters stay private; staff see every adopter.",
+      "prereq": [
+        "KD-014 is adopted by a private person (sponsor@timar.com); BU-003 by Indus Textiles Ltd (company@timar.com)."
+      ],
+      "scenario": "A visitor opens the plot map; staff open the same list.",
+      "steps": [
+        {
+          "no": 1,
+          "details": "Open the plot map without signing in and look at KD-014.",
+          "expected": "KD-014 shows as adopted with no adopter name.",
+          "actual": "adopted = true, adopter = null",
+          "result": "Pass"
+        },
+        {
+          "no": 2,
+          "details": "Look at BU-003.",
+          "expected": "BU-003 shows the company name.",
+          "actual": "adopted = true, adopter = \"Indus Textiles Ltd\"",
+          "result": "Pass"
+        },
+        {
+          "no": 3,
+          "details": "Open the plot map signed in as another adopter (company@timar.com).",
+          "expected": "KD-014 still shows no name.",
+          "actual": "adopter = null",
+          "result": "Pass"
+        },
+        {
+          "no": 4,
+          "details": "Open the plot list as staff.",
+          "expected": "KD-014 shows the adopter's name.",
+          "actual": "adopter = \"Ayesha Siddiqui\"",
+          "result": "Pass"
+        }
+      ]
+    }
+  ]
+}
