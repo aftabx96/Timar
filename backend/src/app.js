@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser'
 import rateLimit from 'express-rate-limit'
 import { ZodError } from 'zod'
 import { config } from './config.js'
+import { getDb } from './db/index.js'
 import { ApiError } from './lib/errors.js'
 import { label } from './lib/formErrors.js'
 import authRoutes from './routes/auth.js'
@@ -56,7 +57,20 @@ export function createApp() {
     message: { error: { message: 'Too many requests. Please slow down and try again shortly.', code: 'rate_limited' } },
   })
 
-  app.get('/api/health', (req, res) => res.json({ ok: true }))
+  // For monitors and the /status page: is the API up, and does the database answer (and how fast)?
+  app.get('/api/health', async (req, res) => {
+    const started = Date.now()
+    let database = 'ok'
+    try {
+      await (await getDb()).query('SELECT 1')
+    } catch {
+      database = 'down'
+    }
+    res
+      .status(database === 'ok' ? 200 : 503)
+      .set('Cache-Control', 'no-store')
+      .json({ ok: database === 'ok', database, databaseMs: Date.now() - started, checkedAt: new Date().toISOString() })
+  })
   app.use('/api/auth', authLimiter, authRoutes)
   app.use('/api/me', profileRoutes)
   app.use('/api', plotRoutes)

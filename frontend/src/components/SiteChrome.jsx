@@ -147,7 +147,7 @@ export function Footer() {
         </div>
         {[
           ['Take part', [['Adopt a mangrove', '/signup'], ['Bring a group', '/signup'], ['Volunteer', '/signup'], ['Report cutting', '/signup']]],
-          ['On this site', [['How it works', '/#how'], ['Sites', '/#sites'], ['Learn', '/journal'], ['About Timar', '/about'], ['Why the name', '/about#species']]],
+          ['On this site', [['How it works', '/#how'], ['Sites', '/#sites'], ['Learn', '/journal'], ['About Timar', '/about'], ['Why the name', '/about#species'], ['Site status', '/status']]],
         ].map(([title, links]) => (
           <div key={title}>
             <p className="eyebrow !text-paper/75">{title}</p>

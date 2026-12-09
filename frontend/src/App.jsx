@@ -5,6 +5,7 @@ import DevInbox from './components/DevInbox'
 import { Spinner } from './components/ui'
 import Home from './pages/Home'
 import About from './pages/About'
+import Status from './pages/Status'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import ProfileSetup from './pages/ProfileSetup'
@@ -54,6 +55,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
+        <Route path="/status" element={<Status />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/journal/drives/:id" element={<DrivePage />} />
         <Route path="/journal/:slug" element={<ArticlePage />} />
