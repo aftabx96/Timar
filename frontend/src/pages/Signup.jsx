@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import AuthLayout, { StepMarks } from '../components/AuthLayout'
 import VerifyCode from '../components/VerifyCode'
@@ -18,8 +18,7 @@ const strengthText = ['Too short', 'Weak', 'Fair', 'Good', 'Strong']
 const strengthColor = ['bg-rust', 'bg-rust', 'bg-silt', 'bg-leaf-2', 'bg-leaf']
 
 export default function Signup() {
-  const { signup, verifySignup } = useAuth()
-  const navigate = useNavigate()
+  const { setUser, signup, verifySignup } = useAuth()
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
   const [agree, setAgree] = useState(false)
@@ -157,10 +156,8 @@ export default function Signup() {
               email={form.email}
               purpose="signup"
               onBack={() => setStep(0)}
-              onVerify={async (c) => {
-                await verifySignup(form.email, c)
-                setTimeout(() => navigate('/setup', { replace: true }), 500)
-              }}
+              onVerify={(c) => verifySignup(form.email, c)}
+              onDone={setUser}
             />
           </motion.div>
         )}

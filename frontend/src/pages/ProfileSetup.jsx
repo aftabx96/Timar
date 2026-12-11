@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { PHOTOS, src, srcSet } from '../lib/fieldPhotos'
 import { readImage } from '../lib/api'
 import { INTERESTS } from '../lib/profileOptions'
+import Sapling from '../components/Sapling'
 import { InterestPicker, Toggle } from '../components/FormBits'
 
 /*
@@ -95,24 +96,25 @@ export default function ProfileSetup() {
           </button>
         </header>
 
-        {/* progress: one bar per step, finished ones can be clicked to go back */}
-        <ol className="mt-10 grid max-w-[560px] grid-cols-3 gap-2 lg:mt-14" aria-label="Progress">
-          {STEPS.map((s, i) => (
-            <li key={s}>
-              <button disabled={i > step} onClick={() => go(i)} className="group block w-full text-left disabled:cursor-default" aria-current={i === step ? 'step' : undefined}>
-                <span className="relative block h-1 overflow-hidden rounded-full bg-line">
-                  <motion.span
-                    className="absolute inset-y-0 left-0 rounded-full"
-                    initial={false}
-                    animate={{ width: i < step ? '100%' : i === step ? '50%' : '0%', backgroundColor: i < step ? 'var(--color-leaf)' : 'var(--color-ink)' }}
-                    transition={{ duration: 0.6, ease }}
-                  />
-                </span>
-                <span className={`mt-2 hidden text-xs transition-colors sm:block ${i === step ? 'font-medium text-ink' : i < step ? 'text-ink-2 group-hover:text-ink' : 'text-muted'}`}>{s}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        {/* progress: a sapling that grows with each step; finished steps can be clicked to go back */}
+        <div className="mt-8 flex max-w-[560px] items-end gap-6 lg:mt-10">
+          <Sapling stage={step} className="w-20 shrink-0 sm:w-24" />
+          <ol className="grid flex-1 grid-cols-3 pb-1" aria-label="Progress">
+            {STEPS.map((s, i) => (
+              <li key={s} className="relative">
+                {i < STEPS.length - 1 ? (
+                  <span className="absolute left-5 right-1 top-[7px] h-0.5 bg-line" aria-hidden="true">
+                    <motion.span className="block h-full origin-left bg-leaf" initial={false} animate={{ scaleX: i < step ? 1 : 0 }} transition={{ duration: 0.7, ease }} />
+                  </span>
+                ) : null}
+                <button disabled={i > step} onClick={() => go(i)} aria-label={s} className="group block w-full text-left disabled:cursor-default" aria-current={i === step ? 'step' : undefined}>
+                  <span className={`block h-4 w-4 rounded-full border-2 transition-colors delay-300 ${i <= step ? 'border-leaf bg-leaf' : 'border-line bg-paper'}`} />
+                  <span className={`mt-2 block pr-2 text-xs transition-colors max-sm:sr-only ${i === step ? 'font-medium text-ink' : i < step ? 'text-ink-2 group-hover:text-ink' : 'text-muted'}`}>{s}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <main className="w-full max-w-[560px] flex-1 py-10 lg:py-12">
           <AnimatePresence mode="wait" custom={dir}>

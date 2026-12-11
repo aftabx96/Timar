@@ -117,9 +117,9 @@ export function AuthProvider({ children }) {
     return out
   }, [])
 
+  // These two do not call setUser: that leaves the page at once, and the "You're in" animation plays first.
   const verifySignup = useCallback(async (email, code) => {
     const { user } = await api('POST', '/auth/verify', { email, code })
-    setUser(user)
     return user
   }, [])
 
@@ -131,7 +131,6 @@ export function AuthProvider({ children }) {
 
   const verifyLoginCode = useCallback(async (email, code) => {
     const { user } = await api('POST', '/auth/login/code/verify', { email, code })
-    setUser(user)
     return user
   }, [])
 

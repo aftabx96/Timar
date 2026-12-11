@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Panel } from './DashboardShell'
 import { Button, Pill, Spinner } from './ui'
+import { useFinish } from '../lib/useFinish'
 import { useConfirm } from './ConfirmDialog'
 import PayChoice from './PayChoice'
 import { Proof } from './Adopt'
@@ -120,7 +121,7 @@ export function TripsPage() {
 // One trip: when, where from, price, a bar of the seats, and booking.
 function TripCard({ t, i, crew, booked, onBooked }) {
   const [seats, setSeats] = useState(1)
-  const [busy, setBusy] = useState(false)
+  const [status, run] = useFinish()
   const [error, setError] = useState('')
   const [dialog, confirm] = useConfirm()
   const full = t.left <= 0
@@ -145,16 +146,13 @@ function TripCard({ t, i, crew, booked, onBooked }) {
       no: 'Not now',
     })
     if (!ok) return
-    setBusy(true)
     setError('')
     try {
-      const { booking } = await api('POST', '/me/bookings', { tripId: t.id, seats: crew ? 1 : seats })
+      const { booking } = await run(() => api('POST', '/me/bookings', { tripId: t.id, seats: crew ? 1 : seats }))
       await onBooked(booking)
       setSeats(1)
     } catch (e) {
       setError(e.message)
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -203,7 +201,7 @@ function TripCard({ t, i, crew, booked, onBooked }) {
                 </button>
               </div>
             )}
-            <Button size="sm" loading={busy} onClick={book} className="ml-auto">
+            <Button size="sm" status={status} doneLabel={crew ? 'Joined' : 'Booked'} onClick={book} className="ml-auto">
               {crew ? 'Join as crew' : `Book · ${rs(seats * t.price)}`}
             </Button>
           </div>

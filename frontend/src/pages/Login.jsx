@@ -15,7 +15,7 @@ const slide = {
 
 
 export default function Login() {
-  const { requestLoginCode, verifyLoginCode, loginWithPassword } = useAuth()
+  const { setUser, requestLoginCode, verifyLoginCode, loginWithPassword } = useAuth()
   const navigate = useNavigate()
   const [method, setMethod] = useState('code')
   const [step, setStep] = useState('email')
@@ -141,10 +141,8 @@ export default function Login() {
               email={email}
               purpose="login"
               onBack={() => setStep('email')}
-              onVerify={async (c) => {
-                const u = await verifyLoginCode(email, c)
-                setTimeout(() => navigate(roleHome(u), { replace: true }), 500)
-              }}
+              onVerify={(c) => verifyLoginCode(email, c)}
+              onDone={setUser}
             />
           </motion.div>
         )}

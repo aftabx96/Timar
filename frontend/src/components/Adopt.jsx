@@ -4,6 +4,7 @@ import { Button, Field, Pill } from './ui'
 import { api, formatDate, readImage } from '../lib/api'
 import { STANDARD_DRIVE } from '../lib/sites'
 import { CONFIRM_TIME, PAY_TO } from '../lib/payment'
+import { useFinish } from '../lib/useFinish'
 import { useConfirm } from './ConfirmDialog'
 import PayChoice from './PayChoice'
 import { PHOTOS, src, srcSet } from '../lib/fieldPhotos'
@@ -27,7 +28,7 @@ const PRESETS = [5, 25, 100, 500]
 // Choose how many mangroves and place the adoption, beside the photo. Calls onPlaced(adoption).
 function AdoptHero({ cards, start = 10, onPlaced }) {
   const [qty, setQty] = useState(start)
-  const [busy, setBusy] = useState(false)
+  const [status, run] = useFinish()
   const [error, setError] = useState('')
   const [dialog, confirm] = useConfirm()
   const n = Number(qty) || 0
@@ -48,16 +49,13 @@ function AdoptHero({ cards, start = 10, onPlaced }) {
       no: 'Not yet',
     })
     if (!ok) return
-    setBusy(true)
     setError('')
     try {
-      const { adoption } = await api('POST', '/me/adoptions', { quantity: n })
+      const { adoption } = await run(() => api('POST', '/me/adoptions', { quantity: n }))
       onPlaced?.(adoption)
       setQty(start)
     } catch (e) {
       setError(e.message)
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -131,7 +129,7 @@ function AdoptHero({ cards, start = 10, onPlaced }) {
               {rs(n * PRICE)}
             </motion.span>
           </div>
-          <Button className="mt-5 w-full" arrow loading={busy} disabled={!valid} onClick={place}>
+          <Button className="mt-5 w-full" arrow status={status} doneLabel="Adopted" disabled={!valid} onClick={place}>
             Adopt {n.toLocaleString()} {word}
           </Button>
           <p className="mt-3 text-center text-sm text-muted">
@@ -344,7 +342,7 @@ export function Proof({ a, onSent, kind = 'adoptions' }) {
   const [tid, setTid] = useState(proof.transactionId ?? '')
   const [file, setFile] = useState(null)
   const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
+  const [status, run] = useFinish()
   const [dialog, confirm] = useConfirm()
 
   const pick = (e) => {
@@ -372,18 +370,15 @@ export function Proof({ a, onSent, kind = 'adoptions' }) {
       no: 'Check again',
     })
     if (!ok) return
-    setBusy(true)
     setErrors({})
     try {
       const receipt = await readImage(file).catch((err) => Promise.reject(Object.assign(err, { fields: { receipt: err.message } })))
-      await api('PUT', `/me/${kind}/${a.id}/proof`, { transactionId: id, receipt })
+      await run(() => api('PUT', `/me/${kind}/${a.id}/proof`, { transactionId: id, receipt }))
       setEditing(false)
       setFile(null)
       await onSent()
     } catch (err) {
       setErrors({ ...err.fields, form: err.fields?.transactionId || err.fields?.receipt ? '' : err.message })
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -450,7 +445,7 @@ export function Proof({ a, onSent, kind = 'adoptions' }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" loading={busy}>
+        <Button size="sm" status={status} doneLabel="Sent">
           Send proof
         </Button>
         {editing ? (

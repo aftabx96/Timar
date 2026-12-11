@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useId, useRef, useState } from 'react'
+import { forwardRef, useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { animate, motion, useInView, useReducedMotion } from 'motion/react'
+import { motion, useInView, useReducedMotion } from 'motion/react'
 
 /* ---------- brand ---------- */
 
@@ -29,7 +29,8 @@ export function Logo({ to = '/', light = false }) {
 }
 
 /* ---------- buttons ----------
-   Hover does not fade. A second colour wipes in from the left and the arrow steps forward. */
+   Hover does not fade. A second colour wipes in from the left and the arrow steps forward.
+   status (from useFinish): busy folds the button into a spinner, done opens it again with a drawn tick. */
 
 const variants = {
   primary: 'bg-ink text-paper',
@@ -55,28 +56,46 @@ const wipeText = {
 }
 
 export const Button = forwardRef(function Button(
-  { as, to, variant = 'primary', arrow = false, loading = false, className = '', children, size = 'md', ...props },
+  { as, to, variant = 'primary', arrow = false, loading = false, status = 'idle', doneLabel = 'Done', className = '', children, size = 'md', ...props },
   ref,
 ) {
   const Comp = to ? Link : as || 'button'
+  const working = status !== 'idle'
+  const half = { sm: '1.125rem', md: '1.5rem', lg: '1.75rem' }[size]
   const sizing = size === 'sm' ? 'h-9 px-4 text-sm' : size === 'lg' ? 'h-14 px-7 text-base' : 'h-12 px-6 text-[0.95rem]'
   return (
     <Comp
       ref={ref}
       to={to}
-      className={`group/btn relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-full font-medium transition-transform duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 ${sizing} ${variants[variant]} ${className}`}
-      disabled={loading || props.disabled}
+      className={`group/btn relative inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-full font-medium transition-transform duration-200 active:scale-[0.97] disabled:pointer-events-none ${working ? `btn-${status}` : 'disabled:opacity-60'} ${sizing} ${status === 'done' ? 'bg-leaf text-paper' : variants[variant]} ${className}`}
+      style={{ '--half': half }}
       {...props}
+      disabled={loading || working || props.disabled}
     >
       <span
         aria-hidden="true"
         className={`absolute inset-0 origin-left scale-x-0 transition-transform duration-500 ease-[var(--ease-tide)] group-hover/btn:scale-x-100 ${wipe[variant]}`}
       />
-      <span className={`relative inline-flex items-center gap-2 transition-colors duration-300 ${wipeText[variant]}`}>
+      <span className={`relative inline-flex items-center gap-2 transition-colors duration-300 ${working ? 'invisible' : wipeText[variant]}`}>
         {loading ? <Spinner /> : null}
         {children}
         {arrow && !loading ? <Arrow className="transition-transform duration-500 ease-[var(--ease-tide)] group-hover/btn:translate-x-1" /> : null}
       </span>
+      {working ? (
+        <span className="absolute inset-0 flex items-center justify-center gap-2" role="status">
+          {status === 'busy' ? (
+            <>
+              <Spinner className="h-5 w-5" />
+              <span className="sr-only">Working</span>
+            </>
+          ) : (
+            <>
+              <Tick />
+              {doneLabel}
+            </>
+          )}
+        </span>
+      ) : null}
     </Comp>
   )
 })
@@ -85,6 +104,25 @@ export function Arrow({ className = '' }) {
   return (
     <svg viewBox="0 0 16 16" className={`h-4 w-4 ${className}`} aria-hidden="true">
       <path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+// a tick that draws itself
+export function Tick({ className = 'h-5 w-5' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`${className} shrink-0`} aria-hidden="true">
+      <motion.path
+        d="M3 8.5l3.2 3L13 4.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.4, delay: 0.25 }}
+      />
     </svg>
   )
 }
@@ -137,7 +175,7 @@ export function Field({ label, error, hint, touched, className = '', right, ...p
 
 /* ---------- 6 digit code input ---------- */
 
-export function OtpInput({ value, onChange, length = 6, error = false, disabled = false, autoFocus = true }) {
+export function OtpInput({ value, onChange, length = 6, error = false, done = false, disabled = false, autoFocus = true }) {
   const refs = useRef([])
   const digits = value.padEnd(length, ' ').slice(0, length).split('')
 
@@ -185,7 +223,7 @@ export function OtpInput({ value, onChange, length = 6, error = false, disabled 
 
   return (
     <motion.div
-      className="flex gap-2 sm:gap-3"
+      className="relative flex w-fit gap-2 sm:gap-3"
       animate={error ? { x: [0, -10, 9, -6, 4, 0] } : { x: 0 }}
       transition={{ duration: 0.45 }}
       role="group"
@@ -208,7 +246,7 @@ export function OtpInput({ value, onChange, length = 6, error = false, disabled 
               onPaste={handlePaste}
               onFocus={(e) => e.target.select()}
               className={`peer h-14 w-11 rounded-xl border bg-white/80 text-center font-mono text-2xl text-ink caret-transparent outline-none transition-[border-color,transform] duration-200 focus:-translate-y-0.5 focus:border-ink sm:h-16 sm:w-13 ${
-                error ? 'border-rust' : filled ? 'border-ink-3' : 'border-line'
+                error ? 'border-rust' : filled ? 'otp-drop border-ink-3' : 'border-line'
               }`}
             />
             <motion.span
@@ -221,30 +259,63 @@ export function OtpInput({ value, onChange, length = 6, error = false, disabled 
           </div>
         )
       })}
+      {/* right code: a green bar wipes across the boxes */}
+      {done ? (
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center gap-2.5 rounded-xl bg-leaf font-medium text-paper"
+          initial={{ clipPath: 'inset(0 100% 0 0 round 0.75rem)' }}
+          animate={{ clipPath: 'inset(0 0% 0 0 round 0.75rem)' }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Tick />
+          You&apos;re in
+        </motion.div>
+      ) : null}
     </motion.div>
   )
 }
 
 /* ---------- counting number ----------
-   Counts up once it is on screen. The number itself moves, nothing fades. */
+   Once it is on screen, each digit rolls up like the counter on a water meter. */
 
-export function CountUp({ to, decimals = 0, prefix = '', suffix = '', duration = 1.6, className = '' }) {
+const TWICE = Array.from({ length: 20 }, (_, i) => i % 10)
+
+export function CountUp({ to, decimals = 0, prefix = '', suffix = '', duration = 1.4, className = '' }) {
   const ref = useRef(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
+  const inView = useInView(ref, { once: true })
   const reduce = useReducedMotion()
-  const [val, setVal] = useState(reduce ? to : 0)
-
-  useEffect(() => {
-    if (!inView || reduce) return
-    const controls = animate(0, to, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: setVal })
-    return () => controls.stop()
-  }, [inView, to, duration, reduce])
+  const text = `${prefix}${to.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`
+  let nth = 0
 
   return (
-    <span ref={ref} className={`tabular-nums ${className}`}>
-      {prefix}
-      {val.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
-      {suffix}
+    <span ref={ref} className={`whitespace-nowrap ${className}`}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {[...text].map((c, i) =>
+          /\d/.test(c) && !reduce ? <Reel key={i} digit={Number(c)} start={inView} duration={duration + nth++ * 0.2} /> : <span key={i}>{c}</span>,
+        )}
+      </span>
+    </span>
+  )
+}
+
+// One digit. The hidden copy keeps the width and baseline; the strip of two 0 to 9 rounds slides behind it.
+function Reel({ digit, start, duration }) {
+  return (
+    <span className="relative inline-block overflow-clip">
+      <span className="invisible">{digit}</span>
+      <motion.span
+        className="absolute inset-x-0 top-0"
+        initial={{ y: '0%' }}
+        animate={{ y: start ? `${-(10 + digit) * 5}%` : '0%' }}
+        transition={{ duration, ease: [0.16, 1, 0.3, 1] }}
+      >
+        {TWICE.map((n, i) => (
+          <span key={i} className="block">
+            {n}
+          </span>
+        ))}
+      </motion.span>
     </span>
   )
 }

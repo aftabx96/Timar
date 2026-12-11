@@ -283,6 +283,63 @@
   to { clip-path: inset(0 0 0 0 round 16px); }
 }
 
+/* ---------- button that finishes (Button status) ----------
+   Clipped rather than resized, so nothing around the button moves. --half is half its height. */
+.btn-busy {
+  animation: btn-fold 0.45s var(--ease-tide) both;
+}
+.btn-done {
+  animation: btn-open 0.5s var(--ease-tide) both;
+}
+@keyframes btn-open {
+  from { clip-path: inset(0 calc(50% - var(--half)) round 99px); }
+  to { clip-path: inset(0 round 99px); }
+}
+@keyframes btn-fold {
+  from { clip-path: inset(0 round 99px); }
+  to { clip-path: inset(0 calc(50% - var(--half)) round 99px); }
+}
+
+/* each digit of an email code drops into its box */
+.otp-drop {
+  animation: otp-drop 0.3s var(--ease-tide);
+}
+@keyframes otp-drop {
+  0% { translate: 0 -12px; }
+  60% { translate: 0 3px; }
+}
+
+/* ---------- the sapling on profile setup ---------- */
+.sapling__stem,
+.sapling__root {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+}
+.sapling__stem {
+  stroke: var(--color-leaf);
+  stroke-width: 4;
+  transition: stroke-dashoffset 0.9s var(--ease-tide);
+}
+.sapling__root {
+  stroke: var(--color-silt);
+  stroke-width: 3;
+  stroke-dashoffset: 1.1;
+  transition: stroke-dashoffset 0.8s var(--ease-tide) 0.3s;
+}
+.sapling__root.is-grown {
+  stroke-dashoffset: 0;
+}
+.sapling__leaf {
+  fill: var(--color-leaf-2);
+  transform: scale(0);
+  transform-origin: 0 0;
+  transition: transform 0.6s var(--ease-tide) 0.25s;
+}
+.sapling__leaf.is-grown {
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

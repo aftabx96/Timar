@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Panel } from './DashboardShell'
 import { Button, Pill, Spinner } from './ui'
+import { useFinish } from '../lib/useFinish'
 import { useConfirm } from './ConfirmDialog'
 import { api, formatDate, readImage } from '../lib/api'
 import { googleMapsUrl } from '../lib/field'
@@ -80,7 +81,8 @@ function SurveyCard({ s, onChanged }) {
   const [busy, setBusy] = useState(null) // the stake being uploaded
   const [notes, setNotes] = useState(s.notes ?? '')
   const [error, setError] = useState('')
-  const [sending, setSending] = useState(false)
+  const [status, run] = useFinish()
+  const sending = status !== 'idle'
   const [dialog, confirm] = useConfirm()
   const photoOf = (n) => s.photos.find((p) => p.stake === n)
   const count = STAKES.filter((k) => photoOf(k.n)).length
@@ -114,14 +116,12 @@ function SurveyCard({ s, onChanged }) {
       no: 'Not yet',
     })
     if (!ok) return
-    setSending(true)
     setError('')
     try {
-      await api('POST', `/me/surveys/${s.id}/submit`, { notes })
+      await run(() => api('POST', `/me/surveys/${s.id}/submit`, { notes }))
       await onChanged()
     } catch (e) {
       setError(e.message)
-      setSending(false)
     }
   }
 
@@ -186,7 +186,7 @@ function SurveyCard({ s, onChanged }) {
       </label>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={send} loading={sending} disabled={count < STAKES.length || busy !== null} arrow>
+        <Button onClick={send} status={status} doneLabel="Sent" disabled={count < STAKES.length || busy !== null} arrow>
           Send for checking
         </Button>
         {count < STAKES.length ? <p className="text-sm text-muted">{STAKES.length - count} more {STAKES.length - count === 1 ? 'stake' : 'stakes'} to photograph.</p> : null}

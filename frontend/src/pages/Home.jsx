@@ -107,13 +107,15 @@ function Hero() {
         <div className="container-x flex flex-wrap items-center justify-between gap-x-10 gap-y-4 py-5 md:py-6">
           <dl className="flex divide-x divide-paper/20">
             {[
-              ['Planted so far', '7,000+'],
-              ['Drives run', '30+'],
-              ['Goal by 2035', '10 million'],
-            ].map(([k, v]) => (
+              ['Planted so far', SALTWATER_MARINA.planted, '+'],
+              ['Drives run', SALTWATER_MARINA.drives, '+'],
+              ['Goal by 2035', 10, ' million'],
+            ].map(([k, to, suffix]) => (
               <div key={k} className="px-4 first:pl-0 sm:px-10">
                 <dt className="font-mono text-[0.68rem] text-paper/65 sm:text-xs">{k}</dt>
-                <dd className="mt-1.5 font-display text-[clamp(1.5rem,2.4vw,2.25rem)] leading-none tracking-[-0.02em]">{v}</dd>
+                <dd className="mt-1.5 font-display text-[clamp(1.5rem,2.4vw,2.25rem)] leading-none tracking-[-0.02em]">
+                  <CountUp to={to} suffix={suffix} />
+                </dd>
               </div>
             ))}
           </dl>

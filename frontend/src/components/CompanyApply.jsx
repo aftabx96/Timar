@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Panel } from './DashboardShell'
 import { Button, Field } from './ui'
 import { ChipGroup } from './FormBits'
+import { useFinish } from '../lib/useFinish'
 import { useConfirm } from './ConfirmDialog'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -19,7 +20,7 @@ export default function CompanyApply() {
   const [data, setData] = useState({ company: '', designation: '', industry: '', size: '' })
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [status, run] = useFinish()
   const [dialog, confirm] = useConfirm()
   const set = (k, v) => setData((d) => ({ ...d, [k]: v }))
 
@@ -37,17 +38,14 @@ export default function CompanyApply() {
       no: 'Not yet',
     })
     if (!ok) return
-    setBusy(true)
     setErrors({})
     setMessage('')
     try {
-      const { user: next } = await api('POST', '/me/company-account', data)
+      const { user: next } = await run(() => api('POST', '/me/company-account', data))
       setUser(next)
     } catch (err) {
       setErrors(err.fields ?? (err.field ? { [err.field]: err.message } : {}))
       setMessage(err.fields || err.field ? '' : err.message)
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -77,7 +75,7 @@ export default function CompanyApply() {
           <Field label="Your designation" placeholder="CSR manager" value={data.designation} onChange={(e) => set('designation', e.target.value)} error={errors.designation} touched className="max-w-md" />
           <ChipGroup label="Industry" options={INDUSTRIES} value={data.industry ? [data.industry] : []} onToggle={(v) => set('industry', v)} error={errors.industry} />
           <ChipGroup label="Number of employees" options={SIZES} value={data.size ? [data.size] : []} onToggle={(v) => set('size', v)} error={errors.size} />
-          <Button type="submit" loading={busy} arrow>
+          <Button type="submit" status={status} doneLabel="Switched" arrow>
             Switch account
           </Button>
           {message ? <p className="mt-3 text-sm text-rust">{message}</p> : null}

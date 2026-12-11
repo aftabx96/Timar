@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
 import { Button, OtpInput } from './ui'
 import { resendOtp } from '../lib/auth'
 
 // Step shared by sign up and sign in: enter the 6 digit code sent to an email address.
-export default function VerifyCode({ email, purpose, onVerify, onBack, initialCooldown = 30 }) {
+// onVerify(code) checks it and returns the user; onDone(user) runs once the success animation has played.
+export default function VerifyCode({ email, purpose, onVerify, onDone, onBack, initialCooldown = 30 }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [shake, setShake] = useState(0)
@@ -24,8 +24,9 @@ export default function VerifyCode({ email, purpose, onVerify, onBack, initialCo
     setBusy(true)
     setError('')
     try {
-      await onVerify(value)
+      const user = await onVerify(value)
       setDone(true)
+      setTimeout(() => onDone(user), 1300)
     } catch (e) {
       setError(e.message)
       setShake((s) => s + 1)
@@ -67,29 +68,18 @@ export default function VerifyCode({ email, purpose, onVerify, onBack, initialCo
       </p>
 
       <div className="mt-8" key={shake}>
-        <OtpInput value={code} onChange={change} error={!!error} disabled={busy || done} />
+        <OtpInput value={code} onChange={change} error={!!error} done={done} disabled={busy || done} />
       </div>
       <div className="mt-3 min-h-6 text-sm" aria-live="polite">
         {error ? <p className="text-rust">{error}</p> : notice ? <p className="text-leaf">{notice}</p> : null}
       </div>
 
       <Button className="mt-4 w-full" onClick={() => submit()} loading={busy} disabled={code.length !== 6 || done}>
-        {done ? (
-          <>
-            <svg viewBox="0 0 16 16" className="h-4 w-4">
-              <motion.path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} />
-            </svg>
-            Verified
-          </>
-        ) : busy ? (
-          'Checking'
-        ) : (
-          'Verify code'
-        )}
+        {done ? 'Verified' : busy ? 'Checking' : 'Verify code'}
       </Button>
 
       <div className="mt-6 flex items-center justify-between text-sm">
-        <button onClick={onBack} className="link-grow pb-0.5 text-ink-2">
+        <button onClick={onBack} disabled={done} className="link-grow pb-0.5 text-ink-2">
           Use a different email
         </button>
         {cooldown > 0 ? (
