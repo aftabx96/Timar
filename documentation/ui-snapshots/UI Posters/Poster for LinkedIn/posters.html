@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Making of Timar 05</title>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500&family=Azeret+Mono:wght@400&family=Tinos:wght@400&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#13291d; --ink-2:#1b3627; --paper:#f2f2ea; --soft:#b9c6b6; --leaf:#8fbb6c; --line:#2f4a3a; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#0b1a12; font-family:"Anek Latin",system-ui,sans-serif; color:var(--paper); }
+.poster { position:relative; display:flex; flex-direction:column; width:1080px; height:1350px; overflow:hidden; background:var(--ink); padding:56px 0 0 64px; margin:0 auto 40px; }
+.poster > *:not(.shots) { margin-right:64px; }
+header { display:flex; justify-content:space-between; align-items:center; }
+.brand { display:flex; align-items:center; gap:16px; font-family:Tinos,serif; font-size:40px; }
+.brand img { width:56px; height:56px; border-radius:14px; background:var(--paper); padding:4px; }
+.count { font-family:"Azeret Mono",monospace; font-size:24px; color:var(--soft); }
+.label { margin-top:56px; font-family:"Azeret Mono",monospace; font-size:21px; color:var(--leaf); }
+h1 { margin-top:18px; font-family:Tinos,serif; font-weight:400; font-size:78px; line-height:1.02; letter-spacing:-0.5px; max-width:900px; }
+.intro { margin-top:22px; font-size:26px; line-height:1.4; color:var(--soft); max-width:820px; }
+.points { list-style:none; margin-top:30px; max-width:900px; border-top:1px solid var(--line); }
+.points li { display:flex; gap:22px; align-items:baseline; padding:13px 0; border-bottom:1px solid var(--line); font-size:23px; line-height:1.3; }
+.num { font-family:"Azeret Mono",monospace; font-size:18px; color:var(--leaf); min-width:30px; }
+.shots { position:relative; flex:1; margin-top:52px; }
+.shots .main { position:absolute; left:0; top:0; width:1080px; border-radius:20px 0 0 0; box-shadow:0 0 0 1px rgba(242,242,234,.14); }
+.shots .second { position:absolute; right:40px; bottom:40px; width:560px; border-radius:16px;
+  box-shadow:0 0 0 1px rgba(242,242,234,.25), 0 40px 70px -24px rgba(0,0,0,.75); }
+.name { margin-top:10px; font-family:Tinos,serif; font-weight:400; font-size:46px; line-height:1.1; color:var(--leaf); }
+.name + h1 { margin-top:14px; font-size:66px; }
+.cover h1 { font-size:84px; white-space:nowrap; }
+.list { list-style:none; margin-top:44px; display:grid; grid-template-columns:1fr 1fr; column-gap:48px; border-top:1px solid var(--line); }
+.list li { display:flex; gap:18px; padding:27px 0 29px; border-bottom:1px solid var(--line); }
+.list .num { padding-top:6px; }
+.list h3 { font-family:Tinos,serif; font-weight:400; font-size:31px; line-height:1.1; }
+.list p { margin-top:8px; font-size:19px; line-height:1.35; color:var(--soft); }
+footer { position:absolute; left:64px; bottom:44px; font-family:"Azeret Mono",monospace; font-size:16px; color:var(--soft); }
+</style></head><body>
+<section class="poster cover" id="p01">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">01 / 10</div>
+</header>
+<p class="label">The Making of Timar #05</p>
+<h1>What Timar does at FYP-I</h1>
+<p class="intro">Nine features, built with Saltwater Marina. One poster for each, swipe through.</p>
+<ol class="list"><li><span class="num">01</span><div><h3>Public site and Journal</h3><p>Home page on our own field photos, a satellite map of every site, and a Journal of past drives.</p></div></li><li><span class="num">02</span><div><h3>Sign in with a code</h3><p>A 6-digit code sent to your email, then you choose to adopt or volunteer.</p></div></li><li><span class="num">03</span><div><h3>Adopt a mangrove</h3><p>Pick how many at Rs. 300 each, pay by bank or JazzCash, send the receipt.</p></div></li><li><span class="num">04</span><div><h3>Follow your plot</h3><p>Your mangroves get a plot code and a pin on the map, with a before and after view.</p></div></li><li><span class="num">05</span><div><h3>Photo surveys</h3><p>Volunteers photograph each plot from its marked stakes, a coordinator checks them.</p></div></li><li><span class="num">06</span><div><h3>Trips and drives</h3><p>Book a seat on a plantation drive or school visit from Rehri Goth jetty.</p></div></li><li><span class="num">07</span><div><h3>Volunteers</h3><p>Ask to join, get approved, log hours and print a certificate.</p></div></li><li><span class="num">08</span><div><h3>Plot registry</h3><p>Every plot mapped with its species, seedlings and who it belongs to.</p></div></li><li><span class="num">09</span><div><h3>Saltwater Marina portal</h3><p>Payments, users and roles, Journal content and notifications in one place.</p></div></li></ol>
+<footer>Screens from the running app. People and payments shown are demo data.</footer>
+</section>
+<section class="poster" id="p02">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">02 / 10</div>
+</header>
+<p class="label">Feature 01 of 9</p>
+<h2 class="name">Public site and Journal</h2>
+<h1>The coast, before you sign in</h1>
+<p class="intro">Anyone can see where Saltwater Marina plants and what each drive did, without an account.</p>
+<ul class="points"><li><span class="num">1</span>Home page built on our own photos from the Rehri Goth flats</li><li><span class="num">2</span>Satellite map of every site, from Kaderu Island to Keti Bandar</li><li><span class="num">3</span>Journal of past drives and short reads on why mangroves matter</li></ul>
+<div class="shots">
+  <img class="main" src="shots/home-hero.jpg" alt="">
+  <img class="second" src="shots/journal.jpg" alt="">
+</div>
+</section><section class="poster" id="p03">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">03 / 10</div>
+</header>
+<p class="label">Feature 02 of 9</p>
+<h2 class="name">Sign in with a code</h2>
+<h1>One code, no password to remember</h1>
+<p class="intro">Sign up takes a minute. Your email is checked before the account opens.</p>
+<ul class="points"><li><span class="num">1</span>Sign in with a 6-digit code sent to your email, or a password</li><li><span class="num">2</span>New accounts confirm their email with a code first</li><li><span class="num">3</span>Then choose what you came for: adopt mangroves or volunteer</li></ul>
+<div class="shots">
+  <img class="main" src="shots/login.jpg" alt="">
+  <img class="second" src="shots/signup.jpg" alt="">
+</div>
+</section><section class="poster" id="p04">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">04 / 10</div>
+</header>
+<p class="label">Feature 03 of 9</p>
+<h2 class="name">Adopt a mangrove</h2>
+<h1>Adopt a mangrove from home</h1>
+<p class="intro">You do not need to be on the boat to put a mangrove in the mud.</p>
+<ul class="points"><li><span class="num">1</span>Choose how many mangroves, at Rs. 300 each</li><li><span class="num">2</span>Pay by bank transfer or JazzCash with your own reference, like TMR-0003</li><li><span class="num">3</span>Upload the receipt and Saltwater Marina confirms the payment</li></ul>
+<div class="shots">
+  <img class="main" src="shots/a-adopt.jpg" alt="">
+  <img class="second" src="shots/a-pay.jpg" alt="">
+</div>
+</section><section class="poster" id="p05">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">05 / 10</div>
+</header>
+<p class="label">Feature 04 of 9</p>
+<h2 class="name">Follow your plot</h2>
+<h1>Your mangroves get a plot and a pin</h1>
+<p class="intro">Once planted, every adoption lands in a named plot that you can find and follow.</p>
+<ul class="points"><li><span class="num">1</span>A plot code like KD-014, with coordinates that open in Google Maps</li><li><span class="num">2</span>Before and after slider: the same stake, months apart</li><li><span class="num">3</span>Ask for a follow-up and a volunteer goes back to photograph it</li></ul>
+<div class="shots">
+  <img class="main" src="shots/a-mangroves.jpg" alt="">
+  <img class="second" src="shots/a-before-after.jpg" alt="">
+</div>
+</section><section class="poster" id="p06">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">06 / 10</div>
+</header>
+<p class="label">Feature 05 of 9</p>
+<h2 class="name">Photo surveys</h2>
+<h1>Same stakes, same angles, every visit</h1>
+<p class="intro">Counting every plant is not possible in the creeks. Photos from fixed stakes are.</p>
+<ul class="points"><li><span class="num">1</span>Volunteers get survey tasks with the plot and how to find it</li><li><span class="num">2</span>One photo from each marked stake, facing north, east, south and west</li><li><span class="num">3</span>A coordinator checks the photos before adopters see them</li></ul>
+<div class="shots">
+  <img class="main" src="shots/v-surveys.jpg" alt="">
+  <img class="second" src="shots/ad-survey-check.jpg" alt="">
+</div>
+</section><section class="poster" id="p07">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">07 / 10</div>
+</header>
+<p class="label">Feature 06 of 9</p>
+<h2 class="name">Trips and drives</h2>
+<h1>Book a seat on the boat</h1>
+<p class="intro">Plantation drives and visits leave from Rehri Goth. Now you can book them online.</p>
+<ul class="points"><li><span class="num">1</span>See the date, boat time, seats left and price per seat</li><li><span class="num">2</span>Book seats for yourself or a group</li><li><span class="num">3</span>Saltwater Marina adds trips and tracks every booking and payment</li></ul>
+<div class="shots">
+  <img class="main" src="shots/ad-trip-bookings.jpg" alt="">
+  <img class="second" src="shots/a-trips.jpg" alt="">
+</div>
+</section><section class="poster" id="p08">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">08 / 10</div>
+</header>
+<p class="label">Feature 07 of 9</p>
+<h2 class="name">Volunteers</h2>
+<h1>From a request to the field team</h1>
+<p class="intro">Volunteers do the field work that keeps every plot record honest.</p>
+<ul class="points"><li><span class="num">1</span>Ask to volunteer with your area, free days and boat experience</li><li><span class="num">2</span>Saltwater Marina approves or declines each request</li><li><span class="num">3</span>Hours from drives and surveys add up to a printable certificate</li></ul>
+<div class="shots">
+  <img class="main" src="shots/ad-volunteers.jpg" alt="">
+  <img class="second" src="shots/v-hours.jpg" alt="">
+</div>
+</section><section class="poster" id="p09">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">09 / 10</div>
+</header>
+<p class="label">Feature 08 of 9</p>
+<h2 class="name">Plot registry</h2>
+<h1>Every plot on one map</h1>
+<p class="intro">The registry is what ties a payment to a patch of mud you can visit.</p>
+<ul class="points"><li><span class="num">1</span>Saltwater Marina adds each plot with its location, area and species</li><li><span class="num">2</span>See who each plot is given to and when it was last surveyed</li><li><span class="num">3</span>Paid adoptions are assigned to a plot after planting</li></ul>
+<div class="shots">
+  <img class="main" src="shots/ad-plots.jpg" alt="">
+  <img class="second" src="shots/a-mangroves.jpg" alt="">
+</div>
+</section><section class="poster" id="p10">
+<header>
+  <div class="brand"><img src="shots/mark.svg" alt=""><span>Timar</span></div>
+  <div class="count">10 / 10</div>
+</header>
+<p class="label">Feature 09 of 9</p>
+<h2 class="name">Saltwater Marina portal</h2>
+<h1>One place to run it all</h1>
+<p class="intro">The team on the ground runs Timar from a single portal.</p>
+<ul class="points"><li><span class="num">1</span>Confirm payments against the bank or JazzCash account</li><li><span class="num">2</span>Manage users and roles, and publish drives and articles to the Journal</li><li><span class="num">3</span>Notifications when a request, payment or survey needs a reply</li></ul>
+<div class="shots">
+  <img class="main" src="shots/ad-users.jpg" alt="">
+  <img class="second" src="shots/ad-payments.jpg" alt="">
+</div>
+</section>
+</body></html>
